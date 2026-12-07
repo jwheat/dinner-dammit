@@ -41,8 +41,8 @@ Mobile-first responsive PWA. Today, Planner, The Menu, History, Kitchen. Mobile 
 - Planner: date range, meal cards, empty days, locked days, leftovers/eating-out status, add/edit, generate preview, confirm/cancel. Never silently overwrite plans.
 - Menu: searchable list, category filters, favorites, last eaten, quick add. Name required; other fields optional. Text-only cards must feel complete. Archive rather than destroy history.
 - Meal editor: date, meal type, reusable dishes grouped by course; support multiple mains. Clear save/cancel and validation.
-- Generator: duration, repeat preferences, variety, preview, replace individual suggestions, preserve locks; explain insufficient variety rather than silently breaking restrictions.
-- History: completed meals, dates, repeat action; distinguish planned from eaten.
+- Generator: duration, repeat preferences, variety, preview, replace individual suggestions, preserve locks; explain insufficient variety rather than silently breaking restrictions. Each generated preview entry has a lock/unlock toggle and an individual reroll action; entries are unlocked by default, locked entries are preserved during regeneration, reroll is disabled for locked entries, locked entries participate in repeat-window and variety calculations, and locks are temporary frontend state with no database column. Use clear lock/unlock icons, accessible labels and visual indications consistent with DESIGN.md; previews are read-only until explicitly confirmed.
+- History: completed meals, dates, "Have it again" action; distinguish planned from eaten. The "Have it again" action opens a date and meal-slot selector prepopulated with the historical meal's dishes; users may modify the proposed selection before saving; saving creates a new planned occurrence from the historical snapshot without modifying the original completed meal; occupied destination requires explicit confirmation before replacement; completed destination slots remain protected.
 - Kitchen: household name, members, invitations, permissions and preferences. Clear access and destructive-action language.
 
 ## Voice and microcopy
@@ -59,6 +59,7 @@ Use humor sparingly in welcome screens, empty states and successful low-stakes a
 | Eating out | Not our kitchen. Not our problem. |
 | Favorite saved | That's a keeper. |
 | Plan completed | Look at you, functioning like an adult. |
+| Have it again | "Have it again" — opens a date and meal-slot picker, prefilled with that meal's dishes. |
 | 404 | Whatever you're looking for isn't in the fridge either. |
 
 Pair humorous empty states with an obvious next action. Use plain labels and accessible names for controls. Keep confirmations factual.

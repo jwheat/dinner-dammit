@@ -14,7 +14,7 @@ Meal planning is recurring cognitive work. Households forget past meals, repeat 
 - A meal idea needs only a name. Recipes are optional future enrichment.
 - Capture ideas while planning; the household's collection grows naturally.
 - Shared household data, individual identities.
-- Distinguish planned meals from meals actually eaten.
+- Distinguish planned meals from meals actually eaten; skipped meals retain their planned entry without contributing to consumption history.
 - Prefer useful defaults, mobile-first interaction and minimal entry friction.
 - Automation suggests; humans decide. Never silently overwrite plans or relax restrictions.
 
@@ -28,6 +28,16 @@ Meal planning is recurring cognitive work. Households forget past meals, repeat 
 | The Cookbook | Future detailed recipes |
 | The Shopping List | Future consolidated ingredients |
 | The Specials Board | Future community discovery |
+
+## Implementation terminology mapping (resolved)
+
+The following resolved mappings are authoritative for implementation:
+
+- The Kitchen = the household and its membership.
+- The Menu = reusable private meal and dish ideas (`menu_items`).
+- The Calendar = upcoming plans and past meals (`meal_plans` and `meal_plan_items`).
+- History = a derived view of meal plans marked as eaten.
+- The Cookbook = future detailed recipes.
 
 ## Primary users
 Couples, families and individuals who repeatedly decide what to eat. A household may have one or many members. Each member signs in independently.

@@ -13,8 +13,35 @@ Before writing any application code, read the following documents in their entir
 - `DATA_MODEL.md` — Proposed database architecture, relationships, constraints and data integrity.
 - `DESIGN.md` — Authoritative visual identity, design system, component guidelines, responsive behavior and brand personality.
 - `RECIPE_ENGINE.md` — Future recipe architecture and functionality. Reference only during MVP development.
+- `PROGRESS.md` - Current progress made by the various agents work on this application.
+- `DECISIONS.md` - A record of decisions made after conversation with a human.
+- `IMPLEMENTATION_PLAN.md` - containing the approved implementation phases, dependencies, deliverables, acceptance criteria and testing requirements.
+- `PROGRESS.md` Current project state, completed planning activities, outstanding decisions and the next actionable task.
+- `DECISIONS.md` - captures the approved decisions and their rationale.
 
 If any specifications conflict, identify the conflict and request clarification rather than silently making assumptions.
+
+## Session Continuity and Model Handoffs
+
+This project may be developed using multiple AI coding agents and language models. Do not assume previous conversation context is available.
+
+At the beginning of each session:
+
+- Review the project specifications.
+- Read PROGRESS.md and DECISIONS.md.
+- Inspect the current Git status and recent commits.
+- Verify the actual implementation before assuming documented tasks are complete.
+- Resume from the current implementation milestone.
+
+## Throughout implementation:
+
+- Update PROGRESS.md after completing meaningful tasks or milestones.
+- Record approved architectural and product decisions in DECISIONS.md, including the reasoning behind them.
+- Record unresolved issues, failing tests and incomplete functionality.
+- Keep documentation synchronized with the actual implementation.
+- Never record credentials, secrets or sensitive configuration values.
+
+The repository must contain sufficient context for another developer or AI coding agent to continue development without access to previous conversations.
 
 ## Technology Stack
 

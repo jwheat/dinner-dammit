@@ -8,16 +8,16 @@ Proposed MySQL relational schema for Laravel. Use bigint primary keys, foreign k
 Standard Laravel identity fields: id, name, email (unique), email_verified_at, password, remember_token, timestamps.
 
 ### households
-id, name, timezone (IANA identifier), timestamps. Membership defines ownership.
+id, name, timezone (IANA identifier), timestamps. Membership defines ownership. Scheduled meal dates are stored as DATE values representing the household-local calendar date; timestamps are stored in UTC; changing the household timezone must not shift existing scheduled meal dates. The household timezone defaults to the creating user's browser-detected IANA identifier, is validated server-side, and falls back to a configurable UTC default when browser detection fails or supplies an invalid value.
 
 ### household_user
-household_id FK, user_id FK, role (owner/member), timestamps. Unique household_id + user_id. Enforce exactly one owner transactionally; index user_id. Never remove the sole owner without household deletion or ownership transfer.
+household_id FK, user_id FK, role (owner/member), timestamps. Unique household_id + user_id. Enforce exactly one owner transactionally; index user_id. Ownership transfer is deferred beyond the MVP; during the MVP the owner cannot leave without deleting the household or transferring ownership, the owner cannot delete their account while owning an existing household, and the owner may explicitly delete the household through a clearly labeled destructive action with confirmation. Never allow an ownerless household.
 
 ### household_invitations
-id, household_id FK, invited_by FK nullable, email_normalized, token_hash unique, expires_at, accepted_at nullable, revoked_at nullable, timestamps. Index household_id/email_normalized. Store hash only; verify email, expiry and unused state on acceptance; transactionally create membership and mark accepted.
+id, household_id FK, invited_by FK nullable, email_normalized, token_hash unique, expires_at, accepted_at nullable, revoked_at nullable, timestamps. Index household_id/email_normalized. Store hash only; verify email, expiry and unused state on acceptance; transactionally create membership and mark accepted. Tokens are single-use; invitations are revocable; duplicate household memberships are prevented; default expiration is seven days and is configurable at application level; invitations are rate limited.
 
 ### menu_items
-id, household_id FK, created_by FK nullable, name varchar(160), description text nullable, category (main/side/dessert/appetizer/soup/salad/complete/other), estimated_minutes nullable positive integer, is_favorite boolean default false, archived_at nullable, timestamps. Index household_id/category/archived_at; name search scoped to household. Default category main. No mandatory recipe relationship.
+id, household_id FK, created_by FK nullable, name varchar(160), description text nullable, category (main/side/dessert/appetizer/soup/salad/complete/other), estimated_minutes nullable positive integer, is_favorite boolean default false, archived_at nullable, timestamps. Index household_id/category/archived_at; name search scoped to household. Default category main. No mandatory recipe relationship. Version-protected shared editable aggregate with an integer version default of 1; related meal-type and tag assignments increment the owning menu item version within the same transaction rather than carrying independent versions.
 
 ### menu_item_meal_types
 menu_item_id FK, meal_type (dinner/breakfast/brunch/lunch), unique pair. At least one type per item; default dinner; anytime maps to all four.
@@ -29,16 +29,16 @@ id, household_id FK, name, normalized_name, timestamps. Unique household_id + no
 menu_item_id FK, tag_id FK, unique pair. Enforce matching household in service/policy and preferably composite foreign keys with household_id.
 
 ### meal_plans
-id, household_id FK, meal_date DATE, meal_type enum, kind (home/leftovers/eating_out/no_meal), status (planned/eaten/skipped), notes nullable, is_locked boolean, eaten_at nullable UTC timestamp, version integer default 1, created_by FK nullable, timestamps. Unique household_id + meal_date + meal_type. Index household_id/status/meal_date. A slot represents a single meal occasion, not a dish. No meal cannot be marked eaten. Eaten_at required only for eaten status. History uses meal_date, not timestamp conversion.
+id, household_id FK, meal_date DATE, meal_type enum, kind (home/leftovers/eating_out/no_meal), status (planned/eaten/skipped), notes nullable, is_locked boolean, eaten_at nullable UTC timestamp, version integer default 1, created_by FK nullable, timestamps. Unique household_id + meal_date + meal_type. Index household_id/status/meal_date. A slot represents a single meal occasion, not a dish. No meal can be marked eaten. Eaten_at is required if and only if status is eaten; restoring an eaten meal to planned status clears it, and skipped meals do not contribute to consumption history. History uses meal_date, not timestamp conversion. Increment version on changes; compare expected versions when saving previews or swaps; completed slots remain immutable to ordinary move/generate operations. Meal plan items use the parent meal plan version as their aggregate version; modifying items increments the parent plan version within the same transaction, and items carry no independent version.
 
 ### meal_plan_items
 id, household_id FK, meal_plan_id FK, menu_item_id FK, role (main/side/dessert/appetizer/other), position unsigned integer, name_snapshot, description_snapshot nullable, timestamps. Unique meal_plan_id + position. Index household_id/menu_item_id/meal_plan_id. Allow multiple mains and sides; no unique constraint on role. Enforce same household via composite foreign keys (unique household_id/id on referenced tables). Capture snapshots on assignment; refresh only on explicit replacement, not on menu edit. Confirm actual dishes before marking eaten. Archive referenced menu items rather than hard-delete.
 
 ### household_preferences
-household_id PK/FK, default_duration (7/14/30), repeat_days (0/7/14/30), prefer_quick_weekdays boolean, prefer_variety boolean, prefer_favorites boolean, include_leftovers boolean, timestamps. Proposed defaults: 7 days, 14-day repeat interval, quick/variety/favorites true, leftovers false.
+household_id PK/FK, default_duration (7/14/30), repeat_days (0/7/14/30), prefer_quick_weekdays boolean, prefer_variety boolean, prefer_favorites boolean, include_leftovers boolean, timestamps. Proposed defaults: 7 days, 14-day repeat interval, quick/variety/favorites true, leftovers false. Version-protected aggregate (version integer default 1).
 
 ### household_excluded_menu_items / household_excluded_tags
-household_id FK plus menu_item_id or tag_id FK, unique pair; enforce matching household. Explicit planner exclusions, not medical allergy guarantees.
+household_id FK plus menu_item_id or tag_id FK, unique pair; enforce matching household. Explicit planner exclusions, not medical allergy guarantees. Version-protected aggregate (version integer default 1); exclusions use the documented aggregate-version approach.
 
 ## Relationships
 ```mermaid
