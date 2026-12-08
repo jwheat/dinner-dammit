@@ -23,7 +23,7 @@ A Green Mohawk Labs project. A household meal planner that remembers what you ea
 
 ## Local setup
 
-Requirements: PHP 8.4+, Composer, Node 22+, MySQL 8.4 (or Laravel Herd).
+Requirements: PHP 8.3+ (tested on 8.4), Composer, Node 22.12+, MySQL 8.4 (or Laravel Herd).
 
 ```bash
 composer install
