@@ -74,7 +74,7 @@ class PageRenderingTest extends TestCase
     public function test_authenticated_application_pages_render(): void
     {
         $owner = User::factory()->create();
-        $this->createHouseholdFor($owner);
+        $household = $this->createHouseholdFor($owner);
 
         $this->actingAs($owner);
 
@@ -82,7 +82,11 @@ class PageRenderingTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Today')
-                ->has('today'));
+                ->has('today')
+                ->where('auth.user.id', $owner->id)
+                ->where('currentHousehold.id', $household->id)
+                ->where('currentHousehold.name', $household->name)
+                ->where('households.0.id', $household->id));
 
         $this->get('/planner')
             ->assertOk()

@@ -61,7 +61,7 @@
 
 ### Tests and checks
 
-- `php artisan test`: **53 tests, 363 assertions passing** (auth flows, household/ownership, invitation lifecycle, cross-household isolation, optimistic concurrency, timezone, page rendering).
+- `php artisan test`: **53 tests, 371 assertions passing** (auth flows, household/ownership, invitation lifecycle, cross-household isolation, optimistic concurrency, timezone, page rendering).
 - `npm run typecheck`: passing.
 - `npm run build`: passing.
 - Manual smoke check of `/login`, `/register`, `/forgot-password`, invitation page, authenticated redirects and branded 404.
