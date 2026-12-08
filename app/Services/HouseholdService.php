@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\HouseholdRole;
+use App\Enums\MealType;
 use App\Models\Household;
 use App\Models\User;
 use App\Support\Timezone;
@@ -23,6 +24,11 @@ class HouseholdService
 
             $household->members()->attach($user->getKey(), [
                 'role' => HouseholdRole::Owner->value,
+            ]);
+
+            DB::table('household_meal_types')->insert([
+                'household_id' => $household->getKey(),
+                'meal_type' => MealType::Dinner->value,
             ]);
 
             return $household;

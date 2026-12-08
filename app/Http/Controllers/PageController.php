@@ -22,11 +22,6 @@ class PageController extends Controller
         return Inertia::render('Planner');
     }
 
-    public function menu(): Response
-    {
-        return Inertia::render('Menu');
-    }
-
     public function history(): Response
     {
         return Inertia::render('History');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\MealType;
 use App\Models\Household;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -58,6 +59,13 @@ class HandleInertiaRequests extends Middleware
                         'name' => $household->name,
                     ])
                     ->all();
+            },
+            'enabledMealTypes' => function () use ($request) {
+                $household = $request->attributes->get('household');
+
+                return $household instanceof Household
+                    ? $household->enabledMealTypeValues()
+                    : [MealType::Dinner->value];
             },
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

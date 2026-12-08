@@ -37,7 +37,7 @@ class HouseholdTest extends TestCase
             'timezone' => 'Europe/London',
         ]);
 
-        $response->assertRedirect(route('today'));
+        $response->assertRedirect(route('starters.show'));
 
         $household = Household::query()->where('name', 'The Test Kitchen')->firstOrFail();
 
@@ -46,6 +46,10 @@ class HouseholdTest extends TestCase
             'household_id' => $household->id,
             'user_id' => $user->id,
             'role' => HouseholdRole::Owner->value,
+        ]);
+        $this->assertDatabaseHas('household_meal_types', [
+            'household_id' => $household->id,
+            'meal_type' => 'dinner',
         ]);
         $this->assertSame(
             1,
@@ -63,11 +67,11 @@ class HouseholdTest extends TestCase
         $this->actingAs($user)->post('/households', [
             'name' => 'Invalid Timezone Kitchen',
             'timezone' => 'Mars/Olympus_Mons',
-        ])->assertRedirect(route('today'));
+        ])->assertRedirect(route('starters.show'));
 
         $this->actingAs($user)->post('/households', [
             'name' => 'Missing Timezone Kitchen',
-        ])->assertRedirect(route('today'));
+        ])->assertRedirect(route('starters.show'));
 
         $this->assertSame(
             'UTC',

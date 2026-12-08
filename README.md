@@ -71,5 +71,7 @@ npm run build          # Production asset build
 
 ## Current status
 
-Phase 1 (foundation, authentication, households, invitations, design system) is
-complete. Phase 2 (The Menu) is next. See [PROGRESS.md](PROGRESS.md) for details.
+Phase 1 (foundation, authentication, households, invitations, design system)
+and Phase 2 (the Menu: quick add, editing, filters, favorites, archiving,
+starter library, household meal-type settings) are complete. Phase 3 (Calendar
+and History) is next. See [PROGRESS.md](PROGRESS.md) for details.

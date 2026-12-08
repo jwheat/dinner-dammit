@@ -3,7 +3,9 @@
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\KitchenController;
+use App\Http\Controllers\MenuController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\StarterMenuController;
 use App\Http\Middleware\EnsureHouseholdMember;
 use Illuminate\Support\Facades\Route;
 
@@ -36,13 +38,22 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsureHouseholdMember::class)->group(function () {
         Route::get('/today', [PageController::class, 'today'])->name('today');
         Route::get('/planner', [PageController::class, 'planner'])->name('planner');
-        Route::get('/menu', [PageController::class, 'menu'])->name('menu');
         Route::get('/history', [PageController::class, 'history'])->name('history');
+
+        Route::get('/menu', [MenuController::class, 'index'])->name('menu');
+        Route::post('/menu', [MenuController::class, 'store'])->name('menu.store');
+        Route::get('/menu/starters', [StarterMenuController::class, 'show'])->name('starters.show');
+        Route::post('/menu/starters', [StarterMenuController::class, 'import'])->name('starters.import');
+        Route::patch('/menu/{menuItem}', [MenuController::class, 'update'])->name('menu.update');
+        Route::patch('/menu/{menuItem}/favorite', [MenuController::class, 'favorite'])->name('menu.favorite');
+        Route::patch('/menu/{menuItem}/archive', [MenuController::class, 'archive'])->name('menu.archive');
 
         Route::get('/kitchen', [KitchenController::class, 'show'])->name('kitchen');
 
         Route::patch('/households/{household}', [HouseholdController::class, 'update'])
             ->name('households.update');
+        Route::patch('/households/{household}/meal-types', [HouseholdController::class, 'updateMealTypes'])
+            ->name('households.meal-types.update');
         Route::delete('/households/{household}', [HouseholdController::class, 'destroy'])
             ->name('households.destroy');
         Route::post('/households/{household}/leave', [HouseholdController::class, 'leave'])

@@ -20,6 +20,67 @@ export interface Flash {
     info?: string | null;
 }
 
+export type MealTypeValue = 'breakfast' | 'brunch' | 'lunch' | 'dinner';
+
+export type MenuCategoryValue =
+    | 'main'
+    | 'side'
+    | 'dessert'
+    | 'appetizer'
+    | 'soup'
+    | 'salad'
+    | 'complete'
+    | 'other';
+
+export interface Option {
+    value: string;
+    label: string;
+}
+
+export interface MenuTag {
+    id: number;
+    name: string;
+}
+
+export interface MenuItemSummary {
+    id: number;
+    name: string;
+    description: string | null;
+    category: MenuCategoryValue;
+    category_label: string;
+    estimated_minutes: number | null;
+    is_favorite: boolean;
+    is_archived: boolean;
+    version: number;
+    meal_types: MealTypeValue[];
+    tags: MenuTag[];
+    last_eaten_at: string | null;
+}
+
+export interface Paginated<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+}
+
+export type ArchivedFilter = 'active' | 'all' | 'only';
+
+export type MenuSort = 'name' | 'last_eaten';
+
+export interface MenuFilters {
+    q: string;
+    category: MenuCategoryValue | null;
+    meal_type: MealTypeValue | null;
+    tag: number | null;
+    favorites: boolean;
+    archived: ArchivedFilter;
+    sort: MenuSort;
+    has_active: boolean;
+}
+
 export interface SharedProps {
     appName: string;
     auth: {
@@ -27,6 +88,7 @@ export interface SharedProps {
     };
     currentHousehold: CurrentHousehold | null;
     households: HouseholdSummary[];
+    enabledMealTypes: MealTypeValue[];
     flash: Flash;
     status?: string | null;
     errors: Record<string, string>;

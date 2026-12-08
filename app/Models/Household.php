@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\HouseholdRole;
+use App\Enums\MealType;
 use Database\Factories\HouseholdFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -41,6 +42,57 @@ class Household extends Model
     public function pendingInvitations(): HasMany
     {
         return $this->invitations()->pending();
+    }
+
+    /**
+     * @return HasMany<MenuItem, $this>
+     */
+    public function menuItems(): HasMany
+    {
+        return $this->hasMany(MenuItem::class);
+    }
+
+    /**
+     * @return HasMany<Tag, $this>
+     */
+    public function tags(): HasMany
+    {
+        return $this->hasMany(Tag::class);
+    }
+
+    /**
+     * @return HasMany<HouseholdMealType, $this>
+     */
+    public function mealTypes(): HasMany
+    {
+        return $this->hasMany(HouseholdMealType::class);
+    }
+
+    /**
+     * Meal types this household plans with. Dinner is the fallback when a
+     * household has no explicit settings yet.
+     *
+     * @return array<int, string>
+     */
+    public function enabledMealTypeValues(): array
+    {
+        $values = $this->mealTypes
+            ->pluck('meal_type')
+            ->all();
+
+        return $values === [] ? [MealType::Dinner->value] : $this->sortMealTypes($values);
+    }
+
+    /**
+     * @param  array<int, string>  $values
+     * @return array<int, string>
+     */
+    private function sortMealTypes(array $values): array
+    {
+        return array_values(array_filter(
+            MealType::values(),
+            fn (string $value): bool => in_array($value, $values, true),
+        ));
     }
 
     public function owner(): ?User

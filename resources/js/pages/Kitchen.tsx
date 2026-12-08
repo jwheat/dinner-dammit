@@ -19,9 +19,9 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
 import { Dialog } from '@/components/ui/Dialog';
-import { Field, Select, TextInput } from '@/components/ui/Field';
+import { Checkbox, Field, Select, TextInput } from '@/components/ui/Field';
 import { listTimezones, timezoneLabel } from '@/lib/timezones';
-import type { SharedProps } from '@/types';
+import type { MealTypeValue, Option, SharedProps } from '@/types';
 
 interface Member {
     id: number;
@@ -44,12 +44,14 @@ interface KitchenProps {
         name: string;
         timezone: string;
         version: number;
+        enabled_meal_types: MealTypeValue[];
     };
     members: Member[];
     invitations: PendingInvitation[];
     can_manage: boolean;
     current_user_id: number;
     invitation_url: string | null;
+    mealTypeOptions: Option[];
 }
 
 type ConfirmAction =
@@ -68,6 +70,7 @@ export default function Kitchen({
     invitations,
     can_manage,
     invitation_url: invitationUrl,
+    mealTypeOptions,
 }: KitchenProps) {
     const { households } = usePage<SharedProps>().props;
 
@@ -84,6 +87,11 @@ export default function Kitchen({
     const settingsForm = useForm({
         name: household.name,
         timezone: household.timezone,
+        version: household.version,
+    });
+
+    const mealTypesForm = useForm({
+        meal_types: household.enabled_meal_types,
         version: household.version,
     });
 
@@ -111,9 +119,45 @@ export default function Kitchen({
                         timezone: updated.timezone,
                         version: updated.version,
                     });
+                    mealTypesForm.setData({
+                        meal_types: updated.enabled_meal_types,
+                        version: updated.version,
+                    });
                 }
             },
         });
+    }
+
+    function saveMealTypes(event: FormEvent) {
+        event.preventDefault();
+
+        mealTypesForm.patch(`/households/${household.id}/meal-types`, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                const updated = page.props.household as
+                    | KitchenProps['household']
+                    | undefined;
+
+                if (updated) {
+                    mealTypesForm.setData({
+                        meal_types: updated.enabled_meal_types,
+                        version: updated.version,
+                    });
+                    settingsForm.setData('version', updated.version);
+                }
+            },
+        });
+    }
+
+    function toggleMealType(value: MealTypeValue) {
+        const current = mealTypesForm.data.meal_types;
+
+        mealTypesForm.setData(
+            'meal_types',
+            current.includes(value)
+                ? current.filter((mealType) => mealType !== value)
+                : [...current, value],
+        );
     }
 
     function sendInvitation(event: FormEvent) {
@@ -324,6 +368,102 @@ export default function Kitchen({
                                     Only the owner can change these settings.
                                 </p>
                             </dl>
+                        )}
+                    </Card>
+
+                    <Card>
+                        <div className="flex items-center justify-between gap-3">
+                            <CardTitle>Meal types</CardTitle>
+                            {mealTypesForm.errors.version && (
+                                <Badge tone="danger">Reload needed</Badge>
+                            )}
+                        </div>
+                        <CardDescription>
+                            Dinner is the default. Turn on other meals only if
+                            your household actually plans them. Disabling a type
+                            never deletes existing meals or ideas.
+                        </CardDescription>
+
+                        {can_manage ? (
+                            <form
+                                onSubmit={saveMealTypes}
+                                className="mt-4 space-y-3"
+                                noValidate
+                            >
+                                <div className="grid grid-cols-2 gap-2">
+                                    {mealTypeOptions.map((option) => {
+                                        const value =
+                                            option.value as MealTypeValue;
+                                        const checked =
+                                            mealTypesForm.data.meal_types.includes(
+                                                value,
+                                            );
+
+                                        return (
+                                            <Checkbox
+                                                key={value}
+                                                id={`meal-type-${value}`}
+                                                label={option.label}
+                                                checked={checked}
+                                                disabled={
+                                                    checked &&
+                                                    mealTypesForm.data
+                                                        .meal_types.length === 1
+                                                }
+                                                onChange={() =>
+                                                    toggleMealType(value)
+                                                }
+                                            />
+                                        );
+                                    })}
+                                </div>
+
+                                <p className="text-sm text-muted">
+                                    At least one stays enabled. Dinner is the
+                                    usual suspect.
+                                </p>
+
+                                {mealTypesForm.errors.meal_types && (
+                                    <Alert tone="error">
+                                        {mealTypesForm.errors.meal_types}
+                                    </Alert>
+                                )}
+
+                                {mealTypesForm.errors.version && (
+                                    <Alert tone="error">
+                                        {mealTypesForm.errors.version}
+                                    </Alert>
+                                )}
+
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        mealTypesForm.processing ||
+                                        mealTypesForm.data.meal_types.length ===
+                                            0
+                                    }
+                                >
+                                    {mealTypesForm.processing
+                                        ? 'Saving…'
+                                        : 'Save meal types'}
+                                </Button>
+                            </form>
+                        ) : (
+                            <ul className="mt-4 flex flex-wrap gap-1.5">
+                                {mealTypeOptions
+                                    .filter((option) =>
+                                        household.enabled_meal_types.includes(
+                                            option.value as MealTypeValue,
+                                        ),
+                                    )
+                                    .map((option) => (
+                                        <li key={option.value}>
+                                            <Badge tone="sage">
+                                                {option.label}
+                                            </Badge>
+                                        </li>
+                                    ))}
+                            </ul>
                         )}
                     </Card>
 

@@ -94,7 +94,20 @@ class PageRenderingTest extends TestCase
 
         $this->get('/menu')
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Menu'));
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Menu')
+                ->has('items.data', 0)
+                ->has('categoryOptions', 8)
+                ->has('mealTypeOptions', 4)
+                ->where('enabledMealTypes', ['dinner']));
+
+        $this->get('/menu/starters')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Menu/Starters')
+                ->has('groups', 7)
+                ->has('categoryOptions', 8)
+                ->has('mealTypeOptions', 4));
 
         $this->get('/history')
             ->assertOk()

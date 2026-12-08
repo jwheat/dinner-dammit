@@ -1,0 +1,557 @@
+{
+    "groups": [
+        {
+            "id": "weeknight-classics",
+            "label": "Weeknight classics",
+            "description": "The dependable rotation. Nothing here requires a recipe first.",
+            "items": [
+                {
+                    "id": "spaghetti-bolognese",
+                    "name": "Spaghetti bolognese",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 45,
+                    "description": "The crowd-pleaser that always has leftovers for lunch.",
+                    "tags": ["pasta", "beef", "comfort"]
+                },
+                {
+                    "id": "chicken-tacos",
+                    "name": "Chicken tacos",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 30,
+                    "description": "Set everything out and let the table assemble itself.",
+                    "tags": ["chicken", "quick"]
+                },
+                {
+                    "id": "sheet-pan-sausage-peppers",
+                    "name": "Sheet-pan sausage and peppers",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 40,
+                    "description": "One pan, minimal supervision, respectable results.",
+                    "tags": ["sheet pan", "quick"]
+                },
+                {
+                    "id": "roast-chicken-thighs",
+                    "name": "Roast chicken thighs",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 45,
+                    "description": "Crisp skin, forgiving timing, very little drama.",
+                    "tags": ["chicken", "sheet pan"]
+                },
+                {
+                    "id": "vegetable-stir-fry",
+                    "name": "Vegetable stir-fry",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 25,
+                    "description": "Whatever is in the drawer, plus rice.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "beef-chili",
+                    "name": "Beef chili",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 60,
+                    "description": "Better the next day, which is the point.",
+                    "tags": ["beef", "comfort", "spicy"]
+                },
+                {
+                    "id": "baked-ziti",
+                    "name": "Baked ziti",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 50,
+                    "description": "A casserole that knows exactly what it is.",
+                    "tags": ["pasta", "vegetarian", "comfort"]
+                },
+                {
+                    "id": "salmon-rice-bowl",
+                    "name": "Salmon rice bowl",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 30,
+                    "description": "Fish, rice, something green, a sauce that fixes everything.",
+                    "tags": ["fish", "quick"]
+                },
+                {
+                    "id": "chicken-curry",
+                    "name": "Chicken curry",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 40,
+                    "description": "Simmer it and stop worrying about side dishes.",
+                    "tags": ["chicken", "spicy", "comfort"]
+                },
+                {
+                    "id": "pork-tenderloin",
+                    "name": "Pork tenderloin",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 40,
+                    "description": "Looks ambitious, takes about twenty minutes of attention.",
+                    "tags": ["pork"]
+                },
+                {
+                    "id": "mushroom-risotto",
+                    "name": "Mushroom risotto",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 45,
+                    "description": "Stirring is the whole recipe. Put on a podcast.",
+                    "tags": ["vegetarian", "comfort"]
+                },
+                {
+                    "id": "fish-tacos",
+                    "name": "Fish tacos",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 30,
+                    "description": "Bright, fast, and best with too much lime.",
+                    "tags": ["fish", "quick"]
+                },
+                {
+                    "id": "meatloaf",
+                    "name": "Meatloaf",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 60,
+                    "description": "Unfashionable, reliable, and gone by Thursday.",
+                    "tags": ["beef", "comfort"]
+                },
+                {
+                    "id": "shrimp-scampi",
+                    "name": "Shrimp scampi",
+                    "category": "main",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 25,
+                    "description": "Garlic, butter, pasta, and the illusion of effort.",
+                    "tags": ["seafood", "quick", "pasta"]
+                }
+            ]
+        },
+        {
+            "id": "complete-meals",
+            "label": "Complete meals",
+            "description": "One idea that covers the whole plate. Add sides only if you feel generous.",
+            "items": [
+                {
+                    "id": "burger-night",
+                    "name": "Burger night",
+                    "category": "complete",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 30,
+                    "description": "The menu writes itself. So does the grocery list.",
+                    "tags": ["beef", "quick"]
+                },
+                {
+                    "id": "taco-night",
+                    "name": "Taco night",
+                    "category": "complete",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 30,
+                    "description": "Everyone builds their own, which counts as a win.",
+                    "tags": ["beef", "quick"]
+                },
+                {
+                    "id": "pizza-night",
+                    "name": "Pizza night",
+                    "category": "complete",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 30,
+                    "description": "Homemade, delivery, or a frozen one with better toppings.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "breakfast-for-dinner",
+                    "name": "Breakfast for dinner",
+                    "category": "complete",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 25,
+                    "description": "Eggs, toast, and a bold disregard for convention.",
+                    "tags": ["eggs", "quick"]
+                },
+                {
+                    "id": "rotisserie-chicken-plates",
+                    "name": "Rotisserie chicken plates",
+                    "category": "complete",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 10,
+                    "description": "Buy the chicken. Make the plates. Accept the praise.",
+                    "tags": ["chicken", "quick"]
+                },
+                {
+                    "id": "sandwich-night",
+                    "name": "Sandwich night",
+                    "category": "complete",
+                    "meal_types": ["dinner", "lunch"],
+                    "estimated_minutes": 15,
+                    "description": "Good bread does most of the work here.",
+                    "tags": ["quick"]
+                }
+            ]
+        },
+        {
+            "id": "sides",
+            "label": "Sides that show up",
+            "description": "Reusable sides, because dinner is not always a one-dish operation.",
+            "items": [
+                {
+                    "id": "roasted-broccoli",
+                    "name": "Roasted broccoli",
+                    "category": "side",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 25,
+                    "description": "High heat, olive oil, salt. That is the whole plan.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "garlic-bread",
+                    "name": "Garlic bread",
+                    "category": "side",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 15,
+                    "description": "The side dish that gets eaten first.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "smashed-potatoes",
+                    "name": "Smashed potatoes",
+                    "category": "side",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 40,
+                    "description": "Crispy edges, soft middles, no peeling required.",
+                    "tags": ["vegetarian"]
+                },
+                {
+                    "id": "house-salad",
+                    "name": "House salad",
+                    "category": "salad",
+                    "meal_types": ["dinner", "lunch"],
+                    "estimated_minutes": 10,
+                    "description": "Whatever greens are still alive, plus a sharp dressing.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "cornbread",
+                    "name": "Cornbread",
+                    "category": "side",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 35,
+                    "description": "Pairs with chili and any emotional need for butter.",
+                    "tags": ["vegetarian", "comfort"]
+                },
+                {
+                    "id": "green-beans-almondine",
+                    "name": "Green beans almondine",
+                    "category": "side",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 20,
+                    "description": "Sounds fancy, takes twenty minutes.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "mac-and-cheese",
+                    "name": "Mac and cheese",
+                    "category": "side",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 40,
+                    "description": "A side dish with main-character energy.",
+                    "tags": ["vegetarian", "comfort"]
+                },
+                {
+                    "id": "grilled-zucchini",
+                    "name": "Grilled zucchini",
+                    "category": "side",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 20,
+                    "description": "Give it a little char and it stops being a chore.",
+                    "tags": ["vegetarian", "quick"]
+                }
+            ]
+        },
+        {
+            "id": "soups-and-salads",
+            "label": "Soups and salads",
+            "description": "Lighter options that still count as dinner.",
+            "items": [
+                {
+                    "id": "tomato-soup",
+                    "name": "Tomato soup",
+                    "category": "soup",
+                    "meal_types": ["dinner", "lunch"],
+                    "estimated_minutes": 35,
+                    "description": "Grilled cheese optional, but let's be honest.",
+                    "tags": ["vegetarian", "comfort"]
+                },
+                {
+                    "id": "chicken-noodle-soup",
+                    "name": "Chicken noodle soup",
+                    "category": "soup",
+                    "meal_types": ["dinner", "lunch"],
+                    "estimated_minutes": 50,
+                    "description": "The original comfort food, with broth to spare.",
+                    "tags": ["chicken", "comfort"]
+                },
+                {
+                    "id": "lentil-soup",
+                    "name": "Lentil soup",
+                    "category": "soup",
+                    "meal_types": ["dinner", "lunch"],
+                    "estimated_minutes": 40,
+                    "description": "Cheap, filling, and better with bread.",
+                    "tags": ["vegetarian", "comfort"]
+                },
+                {
+                    "id": "caesar-salad",
+                    "name": "Caesar salad",
+                    "category": "salad",
+                    "meal_types": ["dinner", "lunch"],
+                    "estimated_minutes": 15,
+                    "description": "Add chicken or shrimp and call it a meal.",
+                    "tags": ["quick"]
+                },
+                {
+                    "id": "greek-salad",
+                    "name": "Greek salad",
+                    "category": "salad",
+                    "meal_types": ["dinner", "lunch"],
+                    "estimated_minutes": 15,
+                    "description": "Cucumber, tomato, feta, and enough oregano.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "cobb-salad",
+                    "name": "Cobb salad",
+                    "category": "salad",
+                    "meal_types": ["dinner", "lunch"],
+                    "estimated_minutes": 25,
+                    "description": "A salad that refuses to be a side.",
+                    "tags": ["quick"]
+                },
+                {
+                    "id": "minestrone",
+                    "name": "Minestrone",
+                    "category": "soup",
+                    "meal_types": ["dinner", "lunch"],
+                    "estimated_minutes": 45,
+                    "description": "A flexible soup for whatever vegetables are left.",
+                    "tags": ["vegetarian", "comfort"]
+                },
+                {
+                    "id": "quinoa-salad",
+                    "name": "Quinoa salad",
+                    "category": "salad",
+                    "meal_types": ["lunch"],
+                    "estimated_minutes": 25,
+                    "description": "Holds up in the fridge, which is more than most salads.",
+                    "tags": ["vegetarian"]
+                }
+            ]
+        },
+        {
+            "id": "breakfast-and-brunch",
+            "label": "Breakfast and brunch",
+            "description": "For households that plan more than dinner, or enjoy breakfast at night.",
+            "items": [
+                {
+                    "id": "pancakes",
+                    "name": "Pancakes",
+                    "category": "main",
+                    "meal_types": ["breakfast", "brunch"],
+                    "estimated_minutes": 20,
+                    "description": "The first batch is a sacrifice. Everyone knows this.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "scrambled-eggs-toast",
+                    "name": "Scrambled eggs on toast",
+                    "category": "main",
+                    "meal_types": ["breakfast"],
+                    "estimated_minutes": 10,
+                    "description": "Low heat, patient stirring, no shortcuts.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "french-toast",
+                    "name": "French toast",
+                    "category": "main",
+                    "meal_types": ["brunch", "breakfast"],
+                    "estimated_minutes": 25,
+                    "description": "Stale bread is not a problem here.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "omelets",
+                    "name": "Omelets",
+                    "category": "main",
+                    "meal_types": ["breakfast", "brunch"],
+                    "estimated_minutes": 15,
+                    "description": "Fill with whatever cheese and vegetables remain.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "breakfast-sandwiches",
+                    "name": "Breakfast sandwiches",
+                    "category": "complete",
+                    "meal_types": ["breakfast"],
+                    "estimated_minutes": 20,
+                    "description": "Egg, cheese, bread, and a napkin.",
+                    "tags": ["quick"]
+                },
+                {
+                    "id": "waffles",
+                    "name": "Waffles",
+                    "category": "main",
+                    "meal_types": ["breakfast", "brunch"],
+                    "estimated_minutes": 25,
+                    "description": "Only worth it if someone else cleans the iron.",
+                    "tags": ["vegetarian"]
+                },
+                {
+                    "id": "avocado-toast",
+                    "name": "Avocado toast",
+                    "category": "main",
+                    "meal_types": ["breakfast", "lunch"],
+                    "estimated_minutes": 10,
+                    "description": "Good bread, ripe avocado, salt. Resist the upgrades.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "breakfast-burritos",
+                    "name": "Breakfast burritos",
+                    "category": "complete",
+                    "meal_types": ["breakfast"],
+                    "estimated_minutes": 25,
+                    "description": "Wrap them tightly and hand them out.",
+                    "tags": ["quick"]
+                }
+            ]
+        },
+        {
+            "id": "sweet-endings",
+            "label": "Sweet endings",
+            "description": "Desserts that can share a menu with dinner and stay independent.",
+            "items": [
+                {
+                    "id": "chocolate-chip-cookies",
+                    "name": "Chocolate chip cookies",
+                    "category": "dessert",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 30,
+                    "description": "The dough is technically the reward.",
+                    "tags": ["vegetarian"]
+                },
+                {
+                    "id": "apple-crumble",
+                    "name": "Apple crumble",
+                    "category": "dessert",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 45,
+                    "description": "Warm fruit under a buttery lid. Serve with ice cream.",
+                    "tags": ["vegetarian", "comfort"]
+                },
+                {
+                    "id": "brownies",
+                    "name": "Brownies",
+                    "category": "dessert",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 35,
+                    "description": "Cut them small. Nobody does.",
+                    "tags": ["vegetarian"]
+                },
+                {
+                    "id": "ice-cream-sundaes",
+                    "name": "Ice cream sundaes",
+                    "category": "dessert",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 5,
+                    "description": "The dessert equivalent of ordering takeout.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "fruit-crisp",
+                    "name": "Fruit crisp",
+                    "category": "dessert",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 45,
+                    "description": "Use whatever fruit is about to become urgent.",
+                    "tags": ["vegetarian"]
+                },
+                {
+                    "id": "lemon-bars",
+                    "name": "Lemon bars",
+                    "category": "dessert",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 50,
+                    "description": "Sharp, sweet, and worth the cooling time.",
+                    "tags": ["vegetarian"]
+                },
+                {
+                    "id": "rice-pudding",
+                    "name": "Rice pudding",
+                    "category": "dessert",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 45,
+                    "description": "Slow, simple, and comforting in a way cake is not.",
+                    "tags": ["vegetarian", "comfort"]
+                }
+            ]
+        },
+        {
+            "id": "snacks-and-starters",
+            "label": "Snacks and starters",
+            "description": "Small plates for slow evenings or a house full of people.",
+            "items": [
+                {
+                    "id": "deviled-eggs",
+                    "name": "Deviled eggs",
+                    "category": "appetizer",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 20,
+                    "description": "They disappear before the rest of dinner exists.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "bruschetta",
+                    "name": "Bruschetta",
+                    "category": "appetizer",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 15,
+                    "description": "Tomatoes, bread, garlic, and a generous hand with oil.",
+                    "tags": ["vegetarian", "quick"]
+                },
+                {
+                    "id": "nachos",
+                    "name": "Nachos",
+                    "category": "appetizer",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 20,
+                    "description": "Layer the cheese. Do not pile it on top and hope.",
+                    "tags": ["quick"]
+                },
+                {
+                    "id": "garlic-shrimp",
+                    "name": "Garlic shrimp",
+                    "category": "appetizer",
+                    "meal_types": ["dinner"],
+                    "estimated_minutes": 20,
+                    "description": "Fast, loud, and best with bread for the oil.",
+                    "tags": ["seafood", "quick"]
+                },
+                {
+                    "id": "hummus-and-vegetables",
+                    "name": "Hummus and vegetables",
+                    "category": "appetizer",
+                    "meal_types": ["dinner", "lunch"],
+                    "estimated_minutes": 10,
+                    "description": "Assemble, arrange, and take the credit.",
+                    "tags": ["vegetarian", "quick"]
+                }
+            ]
+        }
+    ]
+}

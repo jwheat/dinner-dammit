@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\MealType;
 use App\Models\Household;
 use App\Models\HouseholdInvitation;
 use App\Models\User;
@@ -37,7 +38,9 @@ class KitchenController extends Controller
                 'name' => $household->name,
                 'timezone' => $household->timezone,
                 'version' => $household->version,
+                'enabled_meal_types' => $household->enabledMealTypeValues(),
             ],
+            'mealTypeOptions' => MealType::options(),
             'members' => $members,
             'invitations' => $isOwner
                 ? $household->pendingInvitations()

@@ -4,11 +4,55 @@
 
 ## Current project state
 
-- **Phase:** Phase 1 — Foundation ("The Kitchen works") is complete.
-- **Next milestone:** Phase 2 — The Menu ("Ideas worth eating").
+- **Phase:** Phase 2 — The Menu ("Ideas worth eating") is complete.
+- **Next milestone:** Phase 3 — Calendar & History ("Know what you ate").
 - **Stack:** Laravel 13.46 / PHP 8.4, Inertia.js 3 + React 19 + TypeScript, Tailwind CSS 4, MySQL 8.4, Laravel Fortify.
-- **Git state:** Application scaffold, Phase 1 features, tests and documentation are committed as the Phase 1 milestone (see `git log`).
+- **Git state:** Phase 1 and Phase 2 are committed as milestone commits (see `git log`).
 - **Database:** Local MySQL database `dinner_dammit`; tests run on SQLite `:memory:` via `phpunit.xml`.
+
+## Phase 2 — completed ("The Menu")
+
+### Schema and domain
+
+- Enums `MealType` (breakfast, brunch, lunch, dinner) and `MenuItemCategory` (main, side, dessert, appetizer, soup, salad, complete, other).
+- Migrations: `menu_items` (with `version` and a `household_id,id` unique index), `menu_item_meal_types`, `tags`, `menu_item_tag`, `household_meal_types`.
+- Models `MenuItem`, `MenuItemMealType`, `Tag`, `HouseholdMealType`; `Household` gained menu/tag/meal-type relations and `enabledMealTypeValues()` (dinner fallback, canonical order).
+- `MenuItemPolicy` (members may create/update/archive within their Kitchen), `MenuItemService` (transactional create/update/favorite/archive/starter import, atomic version checks, tag and meal-type syncing).
+
+### Quick add and editing
+
+- Name-only quick add saves with category `main` and meal type `dinner`; everything else is optional.
+- Detail dialog supports description, category, meal types (at least one; "Anytime" maps to all four), estimated minutes, comma-separated tags and favorite.
+- Duplicate names produce a warning with an explicit "save it anyway" path; names are never forced to be unique.
+- Edits, favorites and archive/restore are optimistic-version checked (integer `version`); stale writes are rejected with a reload prompt instead of overwriting.
+
+### Finding ideas
+
+- Search matches name or description; filters cover category, meal type, tag, favorites and active/archived/all; results paginate 24 per page.
+- Cards show category, meal types, tags, estimated time, favorite state and "Never eaten" (meal history arrives in Phase 3).
+- "Last eaten" sorting is available but currently falls back to name order, with an in-UI explanation; no placeholder history is fabricated.
+- Archive is a timestamp that hides an idea from ordinary lists while preserving it for later history; archived ideas remain viewable and restorable.
+- Empty states distinguish "no ideas yet" from "nothing matches these filters".
+
+### Starter library
+
+- Static curated library in `resources/data/starter-menu.json`: **56** ideas in seven groups, loaded and validated by `App\Support\StarterMenu`.
+- `/menu/starters` (also the post-onboarding destination) lets a household select individual ideas or whole groups; the page is skippable and stores no completion flag.
+- Imported ideas become ordinary household-owned, editable Menu records. Repeated imports skip normalized name matches (including archived ideas), so submission is idempotent. Unknown starter IDs are rejected.
+- Copy states plainly that names/tags are not allergen guarantees.
+
+### Kitchen settings
+
+- Owners can enable breakfast/brunch/lunch in addition to dinner through a new "Meal types" card; at least one type must stay enabled.
+- The setting lives in `household_meal_types`, is part of the version-protected household aggregate, and is shared with Menu and Today through the `enabledMealTypes` Inertia prop.
+- Disabling a type never deletes scheduled meals, history or per-item meal types.
+
+### Tests and checks
+
+- `php artisan test`: **87 tests, 764 assertions passing** (Menu CRUD/filters/isolation/concurrency, starter library/import/dedupe, meal-type settings, page rendering).
+- `npm run typecheck`: passing.
+- `npm run build`: passing.
+- `php artisan migrate:fresh --seed` verified against a scratch SQLite database (all migrations and seeders run cleanly).
 
 ## Phase 1 — completed
 
@@ -20,7 +64,7 @@
 - Fraunces headings and DM Sans interface text self-hosted through `@fontsource-variable/*`.
 - Reusable primitives: `Button`/`LinkButton`, `Field`/inputs/select/textarea/checkbox, `Card`, `Badge`, `Alert`, `Dialog`, `EmptyState`, `PageHeader`, `Wordmark`, `Avatar`, `FlashMessages`.
 - Layouts: responsive app shell (desktop header, mobile bottom navigation with safe-area spacing) and centered auth layout.
-- Screens delivered: Login, Register, Forgot Password, Reset Password, Verify Email, Onboarding, Today, Kitchen, invitation page, branded 404, plus placeholder Planner/Menu/History screens for Phase 2/3.
+- Screens delivered: Login, Register, Forgot Password, Reset Password, Verify Email, Onboarding, Today, Kitchen, invitation page, branded 404, plus placeholder Planner/History screens for Phase 3 (Menu became a real screen in Phase 2).
 - Favicon and web app manifest added.
 
 ### Authentication (Fortify)
@@ -74,25 +118,24 @@
 
 ## Known limitations and notes
 
-- Planner, Menu and History are intentional placeholder screens until Phases 2–3.
-- Account deletion is not part of the Phase 1 deliverable. If it is added later, the owner guard from `MVP.md`/`DECISIONS.md` must be enforced (owners may not delete their account while owning a household).
+- Planner and History are intentional placeholder screens until Phase 3.
+- Menu "last eaten" ordering and the never-eaten display are wired for Phase 3 but currently have no meal history to read; the sort falls back to name order and the UI says so.
+- Account deletion is not part of the MVP deliverables. If it is added later, the owner guard from `MVP.md`/`DECISIONS.md` must be enforced (owners may not delete their account while owning a household).
 - Email verification is required only for invitation acceptance, matching `MVP.md`. Other app routes do not currently use the `verified` middleware.
 - Dark mode is deferred; the token structure supports adding it later.
-- Starter menu content (~40–60 ideas) is still pending for Phase 2.
 - Production email transport remains an open operational decision; local development uses the log mailer.
-- Frontend verification is TypeScript/build plus server-rendered Inertia tests; no browser automation suite is configured yet.
+- Frontend verification is TypeScript/build plus server-rendered Inertia tests; no browser automation suite is configured yet. Responsive checks are manual.
 - The specified `border` token (#9B9589) does not reach the 3:1 WCAG non-text contrast requirement against the cream/surface backgrounds. Essential control outlines therefore use a slightly darker derived token `control` (#8A8478); decorative borders still use `border`. Recorded in `DECISIONS.md`.
 
 ## Outstanding decisions / open items
 
-- Starter menu curation content (approximately 40–60 curated meal ideas) pending final selection.
 - Production email provider selection pending deployment.
 - Dark mode deferred; light mode is the only required MVP appearance.
 - Final visual branding and hosting arrangements remain open per MVP.
 
 ## Next actionable task
 
-- **Phase 2 — The Menu (`IMPLEMENTATION_PLAN.md`):** menu item schema and model, name-only quick add with dinner/main defaults, optional metadata, search/filter/favorite/archive, starter menu import (skippable, deduplicated), and Phase 2 feature tests.
+- **Phase 3 — Calendar & History (`IMPLEMENTATION_PLAN.md`):** meal plan/slot schema, 7/14/30-day views, manual scheduling with multiple dishes, status handling (planned/eaten/skipped) and derived history. Phase 3 also supplies the meal-history data that activates the Menu's "last eaten" ordering.
 
 ## Handoff notes
 

@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreHouseholdRequest;
 use App\Http\Requests\UpdateHouseholdRequest;
+use App\Http\Requests\UpdateMealTypesRequest;
 use App\Models\Household;
 use App\Services\HouseholdService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,7 +32,7 @@ class HouseholdController extends Controller
         $request->session()->put('current_household_id', $household->getKey());
 
         return redirect()
-            ->route('today')
+            ->route('starters.show')
             ->with('success', 'Kitchen created. Dinner is officially a shared problem now.');
     }
 
@@ -61,6 +63,51 @@ class HouseholdController extends Controller
         }
 
         return back()->with('success', 'Kitchen settings saved.');
+    }
+
+    public function updateMealTypes(UpdateMealTypesRequest $request, int $household): RedirectResponse
+    {
+        $model = $request->user()->households()->findOrFail($household);
+
+        Gate::authorize('update', $model);
+
+        $mealTypes = array_values(array_unique($request->validated('meal_types')));
+        $version = (int) $request->validated('version');
+
+        $updated = DB::transaction(function () use ($model, $mealTypes, $version): bool {
+            $current = Household::query()->lockForUpdate()->findOrFail($model->getKey());
+
+            if ($current->version !== $version) {
+                return false;
+            }
+
+            DB::table('household_meal_types')
+                ->where('household_id', $current->getKey())
+                ->whereNotIn('meal_type', $mealTypes)
+                ->delete();
+
+            foreach ($mealTypes as $mealType) {
+                DB::table('household_meal_types')->insertOrIgnore([
+                    'household_id' => $current->getKey(),
+                    'meal_type' => $mealType,
+                ]);
+            }
+
+            $current->version = $current->version + 1;
+            $current->save();
+
+            return true;
+        });
+
+        if (! $updated) {
+            return back()
+                ->withErrors([
+                    'version' => 'These settings changed in another tab. Reload and try again.',
+                ])
+                ->with('error', 'Those settings changed elsewhere. Nothing was overwritten.');
+        }
+
+        return back()->with('success', 'Meal types updated. Existing plans were left alone.');
     }
 
     public function destroy(Request $request, int $household, HouseholdService $households): RedirectResponse
