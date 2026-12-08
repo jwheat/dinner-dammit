@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\KitchenController;
+use App\Http\Controllers\MealPlanController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\StarterMenuController;
@@ -37,8 +39,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(EnsureHouseholdMember::class)->group(function () {
         Route::get('/today', [PageController::class, 'today'])->name('today');
-        Route::get('/planner', [PageController::class, 'planner'])->name('planner');
-        Route::get('/history', [PageController::class, 'history'])->name('history');
+        Route::get('/planner', [MealPlanController::class, 'index'])->name('planner');
+        Route::get('/history', [HistoryController::class, 'index'])->name('history');
 
         Route::get('/menu', [MenuController::class, 'index'])->name('menu');
         Route::post('/menu', [MenuController::class, 'store'])->name('menu.store');
@@ -47,6 +49,14 @@ Route::middleware('auth')->group(function () {
         Route::patch('/menu/{menuItem}', [MenuController::class, 'update'])->name('menu.update');
         Route::patch('/menu/{menuItem}/favorite', [MenuController::class, 'favorite'])->name('menu.favorite');
         Route::patch('/menu/{menuItem}/archive', [MenuController::class, 'archive'])->name('menu.archive');
+
+        Route::get('/calendar/plans', [MealPlanController::class, 'index'])->name('calendar');
+        Route::post('/calendar/plans', [MealPlanController::class, 'store'])->name('calendar.store');
+        Route::patch('/calendar/plans/{mealPlan}', [MealPlanController::class, 'update'])->name('calendar.update');
+        Route::patch('/calendar/plans/{mealPlan}/status', [MealPlanController::class, 'status'])->name('calendar.status');
+        Route::delete('/calendar/plans/{mealPlan}', [MealPlanController::class, 'destroy'])->name('calendar.destroy');
+
+        Route::post('/history/have-it-again', [HistoryController::class, 'haveItAgain'])->name('history.have-it-again');
 
         Route::get('/kitchen', [KitchenController::class, 'show'])->name('kitchen');
 

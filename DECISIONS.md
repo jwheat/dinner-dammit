@@ -114,3 +114,13 @@ These are implementation-level decisions made while building Phase 2 within the 
 - **Meal types per item:** every item must have at least one type (validated). The "Anytime" control maps to all four types (breakfast, brunch, lunch, dinner), matching `MVP.md`. Item meal types may include types the household has not enabled; planning interfaces only use enabled types.
 - **Menu page structure:** `/menu` is now a real Inertia page with quick add, an optional detail dialog, filters, pagination and empty states; `/menu/starters` is the starter library. Both were added to the page-rendering tests alongside the new shared props.
 
+## 15. Phase 3 implementation decisions
+
+These are implementation-level decisions made while building Phase 3 within the approved specifications. They do not expand product scope.
+
+- **Meal status transitions:** `MealPlanStatus` allows `planned`, `eaten` and `skipped`. Transitions are strict: planned → eaten or skipped only; no-meal slots are never eatable; only planned meals can be skipped; only eaten meals can be restored to planned (which clears `eaten_at`); a second eaten transition is invalid. Future-dated meals cannot be marked eaten, which keeps the derived history honest while allowing retrospective marking of real meals.
+- **History is derived, not stored:** history reads eaten meal plans joined with their dish snapshots; no separate history table exists in the MVP. Search matches dish names through snapshots; the last-eaten and eaten-count values are derived queries.
+- **Slot conflicts and concurrency:** `meal_plans` carry an integer `version` and a unique `(household_id, meal_date, meal_type)` constraint. Creates and moves compare occupied slots before writing; conflicts surface as `MealPlanConflictException` with a session error ("That slot is already taken. Swap or cancel instead."). Stale versions and completed (eaten) meals return null from the service so controllers respond with a reload prompt instead of overwriting.
+- **Completed slots immutable:** eaten slots are completed for ordinary move/generate operations; "have it again" copies from the eaten snapshot into a new planned slot instead of mutating the original.
+- **"Have it again" replacement policy:** copying an eaten meal into an occupied destination requires an explicit `replace` confirmation; without it the request is rejected with the occupied-slot conflict. Replaced destinations must not be completed.
+

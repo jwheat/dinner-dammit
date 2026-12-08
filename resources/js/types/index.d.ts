@@ -81,6 +81,62 @@ export interface MenuFilters {
     has_active: boolean;
 }
 
+export type MealPlanKindValue = 'home' | 'leftovers' | 'eating_out' | 'no_meal';
+
+export type MealPlanStatusValue = 'planned' | 'eaten' | 'skipped';
+
+export interface MealPlanDish {
+    id: number;
+    menu_item_id: number | null;
+    role: string;
+    position: number;
+    name: string;
+    description: string | null;
+}
+
+export interface MealPlanSummary {
+    id: number;
+    meal_date: string;
+    meal_type: MealTypeValue;
+    kind: MealPlanKindValue;
+    status: MealPlanStatusValue;
+    notes: string | null;
+    is_locked: boolean;
+    version: number;
+    eaten_at: string | null;
+    dishes: MealPlanDish[];
+}
+
+export interface CalendarDay {
+    date: string;
+    label: string;
+    plans: MealPlanSummary[];
+}
+
+export interface PlannerProps {
+    start: string;
+    days: number;
+    mealTypeOptions: Option[];
+    enabledMealTypes: MealTypeValue[];
+    calendarDays: CalendarDay[];
+    menuItems: MenuItemSummary[];
+}
+
+export interface HistoryFilters {
+    q: string;
+    has_active: boolean;
+}
+
+export interface HistoryProps {
+    meals: Paginated<MealPlanSummary>;
+    filters: HistoryFilters;
+    mealTypeOptions: Option[];
+    lastEaten: MealPlanSummary | null;
+    counts: {
+        eaten: number;
+    };
+}
+
 export interface SharedProps {
     appName: string;
     auth: {

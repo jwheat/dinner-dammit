@@ -74,4 +74,25 @@ npm run build          # Production asset build
 Phase 1 (foundation, authentication, households, invitations, design system)
 and Phase 2 (the Menu: quick add, editing, filters, favorites, archiving,
 starter library, household meal-type settings) are complete. Phase 3 (Calendar
-and History) is next. See [PROGRESS.md](PROGRESS.md) for details.
+and History) is complete (backend + Planner + History screens shipped).
+
+### Development accounts
+
+The seed data creates the following default users:
+
+| Name | Email | Role | Household |
+|------|-------|------|-----------|
+| Test Owner | owner@example.com | Owner | Test Kitchen |
+| Test Member | member@example.com | Member | Test Kitchen |
+| Other Owner | other-owner@example.com | Owner | Other Kitchen |
+| Other Member | other-member@example.com | Member | Other Kitchen |
+
+To log in, use the Inertia-authenticated routes `/login` or `/register`.
+The owner can invite members via `/invitations/{token}`.
+
+### Phase 3
+
+Planner (`/planner`) and History (`/history`) screens are live. The Planner
+shows a weekly calendar with add/edit actions, status transitions (planned/eaten/skipped),
+and week navigation. The History lists eaten meals with dish snapshots, search,
+last-eaten summary, and the "Have it again" action.

@@ -69,6 +69,14 @@ class Household extends Model
     }
 
     /**
+     * @return HasMany<MealPlan, $this>
+     */
+    public function mealPlans(): HasMany
+    {
+        return $this->hasMany(MealPlan::class);
+    }
+
+    /**
      * Meal types this household plans with. Dinner is the fallback when a
      * household has no explicit settings yet.
      *

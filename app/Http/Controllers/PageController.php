@@ -16,14 +16,4 @@ class PageController extends Controller
             'today' => now($household?->timezone ?? config('app.timezone'))->toFormattedDateString(),
         ]);
     }
-
-    public function planner(): Response
-    {
-        return Inertia::render('Planner');
-    }
-
-    public function history(): Response
-    {
-        return Inertia::render('History');
-    }
 }

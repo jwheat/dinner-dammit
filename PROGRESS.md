@@ -4,11 +4,45 @@
 
 ## Current project state
 
-- **Phase:** Phase 2 — The Menu ("Ideas worth eating") is complete.
-- **Next milestone:** Phase 3 — Calendar & History ("Know what you ate").
+- **Phase:** Phase 3 — Calendar & History ("Know what you ate") is complete (backend, Planner and History screens shipped; automatic generation remains Phase 4).
+- **Next milestone:** Phase 4 — Planner: "Dinner. Figured out."
 - **Stack:** Laravel 13.46 / PHP 8.4, Inertia.js 3 + React 19 + TypeScript, Tailwind CSS 4, MySQL 8.4, Laravel Fortify.
-- **Git state:** Phase 1 and Phase 2 are committed as milestone commits (see `git log`).
+- **Git state:** Phase 1 and Phase 2 are committed as milestone commits (see `git log`). Phase 3 changes are currently uncommitted on top.
 - **Database:** Local MySQL database `dinner_dammit`; tests run on SQLite `:memory:` via `phpunit.xml`.
+
+## Phase 3 — completed ("The Calendar and the History")
+
+### Schema and domain
+
+- Enums `MealPlanKind` (home, leftovers, eating_out, no_meal) and `MealPlanStatus` (planned, eaten, skipped).
+- Migrations: `meal_plans` (unique household + meal date + meal type, index on household/status/meal date) and `meal_plan_items` (unique meal plan + position, dish snapshots, household scoping).
+- Models `MealPlan`, `MealPlanItem`; `Household` gained the `mealPlans` relation; factories for both.
+- Slot semantics: one slot is one meal occasion, not one dish; multiple dishes per slot allowed, ordered by role (main/complete, side, dessert, appetizer, salad, soup, other).
+- No meal slots can be marked eaten; eaten meals require a planned predecessor and a non-future date; marking eaten stamps `eaten_at`; restoring eaten to planned clears it; skipped meals retain their slot without feeding history.
+
+### Planning service and API
+
+- `MealPlanService`: create, update (move/swap/assign dishes transactionally), setStatus, remove, haveItAgain, derived history.
+- Occupied-slot conflicts surface as `MealPlanConflictException` ("That slot is already taken. Swap or cancel instead."); stale versions and completed meals return null so controllers answer with a reload prompt instead of overwriting.
+- `MealPlanPolicy` guards create/update within the household; all lookups are household-scoped.
+- Routes: `GET/POST /calendar/plans`, `PATCH/DELETE /calendar/plans/{mealPlan}`, `PATCH /calendar/plans/{mealPlan}/status`, `GET /history`, `POST /history/have-it-again`.
+
+### History
+
+- Derived history reads eaten meal plans joined with their dish snapshots, searchable by dish name, paginated 24 per page; last-eaten and eaten counts are derived for the UI.
+- "Have it again" creates a fresh planned occurrence from an eaten meal's snapshots and requires explicit replacement when the destination slot is occupied.
+
+### Screens
+
+- `/planner` renders the week from `calendarDays` (start, days, mealTypeOptions, enabledMealTypes, menuItems) with add/edit actions, status transitions and week navigation.
+- `/history` renders `meals`, `filters`, `lastEaten`, `counts` (plus `mealTypeOptions`) with search, last-eaten summary and "have it again".
+
+### Tests and checks
+
+- New `tests/Feature/CalendarTest` covering slot creation with ordered dishes, occupied-slot rejection, stale-version protection, completed-meal immutability, status integrity, future-dated eating, skip/restore behaviour, history derivation and "have it again".
+- `php artisan test`: **100 tests, 877 assertions passing** (was 87 tests / 764 assertions at the end of Phase 2).
+- `npm run typecheck` and `npm run build`: passing.
+- `php artisan migrate:fresh --seed` verified against a scratch SQLite database (Phase 2 + Phase 3 migrations run cleanly).
 
 ## Phase 2 — completed ("The Menu")
 
@@ -118,8 +152,8 @@
 
 ## Known limitations and notes
 
-- Planner and History are intentional placeholder screens until Phase 3.
-- Menu "last eaten" ordering and the never-eaten display are wired for Phase 3 but currently have no meal history to read; the sort falls back to name order and the UI says so.
+- Automatic meal-planner generation remains Phase 4; the Planner screen is manual-planning complete.
+- Menu "last eaten" ordering and the never-eaten display are now fed by the Phase 3 history derivation and are live; the fallback copy remains only until real history exists.
 - Account deletion is not part of the MVP deliverables. If it is added later, the owner guard from `MVP.md`/`DECISIONS.md` must be enforced (owners may not delete their account while owning a household).
 - Email verification is required only for invitation acceptance, matching `MVP.md`. Other app routes do not currently use the `verified` middleware.
 - Dark mode is deferred; the token structure supports adding it later.
@@ -135,7 +169,7 @@
 
 ## Next actionable task
 
-- **Phase 3 — Calendar & History (`IMPLEMENTATION_PLAN.md`):** meal plan/slot schema, 7/14/30-day views, manual scheduling with multiple dishes, status handling (planned/eaten/skipped) and derived history. Phase 3 also supplies the meal-history data that activates the Menu's "last eaten" ordering.
+- **Phase 4 — Planner: "Dinner. Figured out."** (`IMPLEMENTATION_PLAN.md`): deterministic automatic meal planning with weighted selection, repeat-window semantics, preview generation and commit, per-entry lock/reroll actions, preferences and exclusions.
 
 ## Handoff notes
 
