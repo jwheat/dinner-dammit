@@ -47,6 +47,10 @@ class HouseholdTest extends TestCase
             'user_id' => $user->id,
             'role' => HouseholdRole::Owner->value,
         ]);
+        $this->assertSame(
+            1,
+            $household->members()->wherePivot('role', HouseholdRole::Owner->value)->count(),
+        );
         $this->assertSame($household->id, session('current_household_id'));
     }
 
