@@ -99,6 +99,7 @@ class HouseholdTest extends TestCase
             ->patch(route('households.update', $household), [
                 'name' => 'Renamed Kitchen',
                 'timezone' => 'America/New_York',
+                'version' => $household->version,
             ])
             ->assertRedirect();
 
@@ -106,6 +107,30 @@ class HouseholdTest extends TestCase
 
         $this->assertSame('Renamed Kitchen', $household->name);
         $this->assertSame('America/New_York', $household->timezone);
+        $this->assertSame(2, $household->version);
+    }
+
+    public function test_stale_household_settings_are_not_overwritten(): void
+    {
+        $owner = User::factory()->create();
+        $household = $this->createHouseholdFor($owner);
+        $staleVersion = $household->version;
+        $household->increment('version');
+
+        $this->actingAs($owner)
+            ->from(route('kitchen'))
+            ->patch(route('households.update', $household), [
+                'name' => 'Stale Rename',
+                'timezone' => 'UTC',
+                'version' => $staleVersion,
+            ])
+            ->assertRedirect(route('kitchen'))
+            ->assertSessionHasErrors('version');
+
+        $household->refresh();
+
+        $this->assertNotSame('Stale Rename', $household->name);
+        $this->assertSame(2, $household->version);
     }
 
     public function test_invalid_timezone_is_rejected_on_update(): void
@@ -118,6 +143,7 @@ class HouseholdTest extends TestCase
             ->patch(route('households.update', $household), [
                 'name' => $household->name,
                 'timezone' => 'Not/A_Timezone',
+                'version' => $household->version,
             ])
             ->assertRedirect(route('kitchen'))
             ->assertSessionHasErrors('timezone');
@@ -136,6 +162,7 @@ class HouseholdTest extends TestCase
             ->patch(route('households.update', $household), [
                 'name' => 'Member Rename',
                 'timezone' => 'UTC',
+                'version' => $household->version,
             ])
             ->assertForbidden();
 

@@ -19,6 +19,7 @@ class UpdateHouseholdRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'min:1', 'max:120'],
             'timezone' => ['required', 'string', 'timezone'],
+            'version' => ['required', 'integer', 'min:1'],
         ];
     }
 

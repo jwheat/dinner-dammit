@@ -36,6 +36,7 @@
 - `HouseholdRole` enum (`owner`, `member`); `Household` and `HouseholdInvitation` models with typed relations and factories.
 - Household creation is transactional and attaches the creator as sole owner (`HouseholdService`).
 - `HouseholdPolicy`: owners manage settings, invitations, member removal and deletion; members may view and leave.
+- Household settings are version-protected (integer `version`): updates use an atomic conditional write and stale versions are rejected with a reload prompt instead of overwriting another tab's changes.
 - All household route actions resolve records through `$user->households()->findOrFail(...)`, so guessed IDs return 404 without disclosing existence.
 - `EnsureHouseholdMember` middleware resolves the current household from the session, verifies membership and redirects users without a household to onboarding.
 - Shared Inertia props: authenticated user, current household, household list, flash messages, status and validation errors.
@@ -60,7 +61,7 @@
 
 ### Tests and checks
 
-- `php artisan test`: **52 tests, 356 assertions passing** (auth flows, household/ownership, invitation lifecycle, cross-household isolation, timezone, page rendering).
+- `php artisan test`: **53 tests, 363 assertions passing** (auth flows, household/ownership, invitation lifecycle, cross-household isolation, optimistic concurrency, timezone, page rendering).
 - `npm run typecheck`: passing.
 - `npm run build`: passing.
 - Manual smoke check of `/login`, `/register`, `/forgot-password`, invitation page, authenticated redirects and branded 404.

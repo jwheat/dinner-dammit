@@ -43,6 +43,7 @@ interface KitchenProps {
         id: number;
         name: string;
         timezone: string;
+        version: number;
     };
     members: Member[];
     invitations: PendingInvitation[];
@@ -83,6 +84,7 @@ export default function Kitchen({
     const settingsForm = useForm({
         name: household.name,
         timezone: household.timezone,
+        version: household.version,
     });
 
     const inviteForm = useForm({ email: '' });
@@ -98,6 +100,19 @@ export default function Kitchen({
         event.preventDefault();
         settingsForm.patch(`/households/${household.id}`, {
             preserveScroll: true,
+            onSuccess: (page) => {
+                const updated = page.props.household as
+                    | KitchenProps['household']
+                    | undefined;
+
+                if (updated) {
+                    settingsForm.setData({
+                        name: updated.name,
+                        timezone: updated.timezone,
+                        version: updated.version,
+                    });
+                }
+            },
         });
     }
 
@@ -284,6 +299,12 @@ export default function Kitchen({
                                         ? 'Saving…'
                                         : 'Save settings'}
                                 </Button>
+
+                                {settingsForm.errors.version && (
+                                    <Alert tone="error">
+                                        {settingsForm.errors.version}
+                                    </Alert>
+                                )}
                             </form>
                         ) : (
                             <dl className="mt-4 space-y-3 text-sm">

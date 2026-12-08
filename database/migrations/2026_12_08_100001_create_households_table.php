@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('name', 120);
             $table->string('timezone', 64)->default('UTC');
+            $table->unsignedInteger('version')->default(1);
             $table->timestamps();
         });
     }

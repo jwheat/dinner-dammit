@@ -20,6 +20,7 @@ class HouseholdFactory extends Factory
         return [
             'name' => fake()->unique()->company().' Kitchen',
             'timezone' => 'UTC',
+            'version' => 1,
         ];
     }
 }

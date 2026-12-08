@@ -40,7 +40,25 @@ class HouseholdController extends Controller
 
         Gate::authorize('update', $model);
 
-        $model->update($request->validated());
+        $validated = $request->validated();
+
+        $updated = Household::query()
+            ->whereKey($model->getKey())
+            ->where('version', $validated['version'])
+            ->update([
+                'name' => $validated['name'],
+                'timezone' => $validated['timezone'],
+                'version' => $validated['version'] + 1,
+                'updated_at' => now(),
+            ]);
+
+        if ($updated === 0) {
+            return back()
+                ->withErrors([
+                    'version' => 'These settings changed in another tab. Reload and try again.',
+                ])
+                ->with('error', 'Those settings changed elsewhere. Nothing was overwritten.');
+        }
 
         return back()->with('success', 'Kitchen settings saved.');
     }

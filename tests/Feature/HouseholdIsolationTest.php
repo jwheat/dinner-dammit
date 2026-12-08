@@ -31,6 +31,7 @@ class HouseholdIsolationTest extends TestCase
         $this->patch(route('households.update', $householdA), [
             'name' => 'Hijacked',
             'timezone' => 'UTC',
+            'version' => $householdA->version,
         ])->assertNotFound();
 
         $this->delete(route('households.destroy', $householdA))->assertNotFound();
@@ -69,6 +70,7 @@ class HouseholdIsolationTest extends TestCase
             ->patch(route('households.update', $householdB), [
                 'name' => 'Hijacked',
                 'timezone' => 'UTC',
+                'version' => $householdB->version,
             ])
             ->assertNotFound();
 

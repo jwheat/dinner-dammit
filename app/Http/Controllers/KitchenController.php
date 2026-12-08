@@ -36,6 +36,7 @@ class KitchenController extends Controller
                 'id' => $household->getKey(),
                 'name' => $household->name,
                 'timezone' => $household->timezone,
+                'version' => $household->version,
             ],
             'members' => $members,
             'invitations' => $isOwner
