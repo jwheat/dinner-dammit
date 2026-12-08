@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+@source '../views/**/*.blade.php';
+@source './**/*.tsx';
+@source './**/*.ts';
+
+@theme {
+    /* Palette — see DESIGN.md. These are the only colour sources components use. */
+    --color-background: #f8f5ed;
+    --color-surface: #ffffff;
+    --color-linen: #e8dfd0;
+    --color-sage: #788b70;
+    --color-sage-deep: #3c4f35;
+    --color-ink: #29372e;
+    --color-muted: #52664b;
+    --color-primary: #a64b35;
+    --color-primary-strong: #8d3f2c;
+    --color-terracotta: #b85c42;
+    --color-mustard: #eab648;
+    --color-on-primary: #ffffff;
+    --color-border: #9b9589;
+    --color-control: #8a8478;
+    --color-danger: #a32d32;
+    --color-danger-strong: #8b262a;
+
+    /* Typography */
+    --font-sans:
+        'DM Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+        sans-serif;
+    --font-serif:
+        'Fraunces Variable', ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+
+    /* Elevation */
+    --shadow-soft:
+        0 1px 2px rgb(41 55 46 / 0.05), 0 12px 32px -24px rgb(41 55 46 / 0.35);
+    --shadow-lifted:
+        0 2px 4px rgb(41 55 46 / 0.08), 0 28px 56px -28px rgb(41 55 46 / 0.4);
+}
+
+@layer base {
+    :root {
+        color-scheme: light;
+    }
+
+    html {
+        -webkit-tap-highlight-color: transparent;
+        scroll-behavior: smooth;
+    }
+
+    body {
+        background-color: var(--color-background);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        font-size: 1rem;
+        line-height: 1.5;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        font-family: var(--font-serif);
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        line-height: 1.2;
+    }
+
+    ::selection {
+        background-color: color-mix(in srgb, var(--color-mustard) 55%, transparent);
+        color: var(--color-ink);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
+
+    dialog::backdrop {
+        background-color: rgb(41 55 46 / 0.5);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

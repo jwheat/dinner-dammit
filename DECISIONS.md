@@ -70,3 +70,20 @@ Status: resolved during planning review. These decisions consolidate the product
 ## 11. Open items
 
 - None genuine; see the complete phased implementation plan below for remaining approval-gated items.
+
+## 12. Phase 1 implementation decisions
+
+These are implementation-level decisions made while building Phase 1 within the approved specifications. They do not expand product scope.
+
+- **Stack versions:** Laravel 13.46 (skeleton 13.11), PHP 8.4, Inertia.js 3, React 19, TypeScript 7, Tailwind CSS 4, Vite 8, MySQL 8.4. These are the current stable, mutually compatible versions at implementation time.
+- **Tailwind v4 CSS-first tokens:** design tokens live in `resources/css/app.css` under `@theme`; no `tailwind.config.js`. This keeps DESIGN.md tokens in one place and exposes semantic utilities (`bg-background`, `text-ink`, `bg-primary`, etc.).
+- **Fonts:** self-hosted through `@fontsource-variable/fraunces` and `@fontsource-variable/dm-sans`; no external font CDN.
+- **Current household resolution:** stored in the session (`current_household_id`), always re-verified against the user's memberships by `EnsureHouseholdMember`, and never trusted from client input. Users with no membership are routed to onboarding.
+- **Public invitation view:** the invitation page is public so guests can identify the Kitchen and invited email; acceptance still requires authentication, a verified matching email, a pending unexpired token and a transactional membership write.
+- **Email verification scope:** verification is required only for invitation acceptance, matching `MVP.md`; the rest of the application does not apply the `verified` middleware. Users can resend verification from the verification page.
+- **Account deletion scope:** no account-deletion flow is included in Phase 1 (or the MVP deliverables). If account deletion is added later, the approved rule must be enforced: an owner cannot delete their account while owning a household. Ownership transfer remains deferred.
+- **Invitation expiry floor:** the configured expiry is clamped to at least one day (`max(1, INVITATION_EXPIRY_DAYS)`) so a misconfigured value cannot produce instantly expired links.
+- **Local invitation visibility:** with the local log mailer, the inviter is shown the generated invitation link once on the Kitchen page so the flow is testable without a real mail provider. Only the inviter (owner) sees it; raw tokens are never persisted.
+- **Control border contrast:** the DESIGN.md `border` token (#9B9589) is 2.7:1–3.0:1 against the cream/surface backgrounds, below WCAG 2.2 AA's 3:1 requirement for essential non-text controls. Essential control outlines therefore use a slightly darker derived neutral, `control` (#8A8478, ≥3.4:1). Decorative separators continue to use `border`. This is an accessibility correction within the approved palette, not a new visual direction.
+- **Test database:** PHPUnit runs against SQLite `:memory:` with the array mailer; local development runs MySQL. Tests use `withoutVite()` so they do not depend on built assets.
+

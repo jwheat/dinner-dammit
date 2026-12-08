@@ -1,0 +1,17 @@
+{
+    "name": "What the Hell's for Dinner?",
+    "short_name": "Dinner?",
+    "description": "Dinner. Figured out. A shared household meal planner.",
+    "start_url": "/today",
+    "display": "standalone",
+    "background_color": "#F8F5ED",
+    "theme_color": "#F8F5ED",
+    "icons": [
+        {
+            "src": "/favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ]
+}

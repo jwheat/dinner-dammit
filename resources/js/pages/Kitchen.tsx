@@ -1,0 +1,674 @@
+import type { FormEvent } from 'react';
+import { useMemo, useState } from 'react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import {
+    Check,
+    Copy,
+    DoorOpen,
+    Mail,
+    ShieldCheck,
+    Trash2,
+    UserMinus,
+    UserPlus,
+} from 'lucide-react';
+import { AppLayout } from '@/layouts/AppLayout';
+import { PageHeader } from '@/components/PageHeader';
+import { Avatar } from '@/components/Avatar';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card, CardDescription, CardTitle } from '@/components/ui/Card';
+import { Alert } from '@/components/ui/Alert';
+import { Dialog } from '@/components/ui/Dialog';
+import { Field, Select, TextInput } from '@/components/ui/Field';
+import { listTimezones, timezoneLabel } from '@/lib/timezones';
+import type { SharedProps } from '@/types';
+
+interface Member {
+    id: number;
+    name: string;
+    email: string;
+    role: 'owner' | 'member';
+    is_self: boolean;
+    is_verified: boolean;
+}
+
+interface PendingInvitation {
+    id: number;
+    email: string;
+    expires_at: string;
+}
+
+interface KitchenProps {
+    household: {
+        id: number;
+        name: string;
+        timezone: string;
+    };
+    members: Member[];
+    invitations: PendingInvitation[];
+    can_manage: boolean;
+    current_user_id: number;
+    invitation_url: string | null;
+}
+
+type ConfirmAction =
+    | { kind: 'delete' }
+    | { kind: 'leave' }
+    | { kind: 'remove'; member: Member }
+    | { kind: 'revoke'; invitation: PendingInvitation };
+
+const dateFormatter = new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+});
+
+export default function Kitchen({
+    household,
+    members,
+    invitations,
+    can_manage,
+    invitation_url: invitationUrl,
+}: KitchenProps) {
+    const { households } = usePage<SharedProps>().props;
+
+    const timezones = useMemo(() => {
+        const zones = listTimezones();
+
+        if (!zones.includes(household.timezone)) {
+            zones.unshift(household.timezone);
+        }
+
+        return zones;
+    }, [household.timezone]);
+
+    const settingsForm = useForm({
+        name: household.name,
+        timezone: household.timezone,
+    });
+
+    const inviteForm = useForm({ email: '' });
+
+    const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(
+        null,
+    );
+    const [confirmation, setConfirmation] = useState('');
+    const [working, setWorking] = useState(false);
+    const [copied, setCopied] = useState(false);
+
+    function saveSettings(event: FormEvent) {
+        event.preventDefault();
+        settingsForm.patch(`/households/${household.id}`, {
+            preserveScroll: true,
+        });
+    }
+
+    function sendInvitation(event: FormEvent) {
+        event.preventDefault();
+        inviteForm.post(`/households/${household.id}/invitations`, {
+            preserveScroll: true,
+            onSuccess: () => inviteForm.reset(),
+        });
+    }
+
+    function closeConfirm() {
+        setConfirmAction(null);
+        setConfirmation('');
+        setWorking(false);
+    }
+
+    function runConfirm() {
+        if (!confirmAction) {
+            return;
+        }
+
+        setWorking(true);
+
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => closeConfirm(),
+            onError: () => setWorking(false),
+            onFinish: () => setWorking(false),
+        };
+
+        switch (confirmAction.kind) {
+            case 'delete':
+                router.delete(`/households/${household.id}`, options);
+                break;
+            case 'leave':
+                router.post(`/households/${household.id}/leave`, {}, options);
+                break;
+            case 'remove':
+                router.delete(
+                    `/households/${household.id}/members/${confirmAction.member.id}`,
+                    options,
+                );
+                break;
+            case 'revoke':
+                router.delete(
+                    `/households/${household.id}/invitations/${confirmAction.invitation.id}`,
+                    options,
+                );
+                break;
+        }
+    }
+
+    async function copyInvitationUrl() {
+        if (!invitationUrl) {
+            return;
+        }
+
+        try {
+            await navigator.clipboard.writeText(invitationUrl);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 2000);
+        } catch {
+            setCopied(false);
+        }
+    }
+
+    const deleteConfirmed = confirmation.trim() === household.name;
+
+    const dialogCopy = (() => {
+        if (!confirmAction) {
+            return { title: '', description: undefined };
+        }
+
+        switch (confirmAction.kind) {
+            case 'delete':
+                return {
+                    title: `Delete ${household.name}?`,
+                    description:
+                        'This permanently removes the Kitchen, its memberships and invitations. This cannot be undone.',
+                };
+            case 'leave':
+                return {
+                    title: `Leave ${household.name}?`,
+                    description:
+                        'You will lose access to this Kitchen and its data. You can only rejoin with a new invitation.',
+                };
+            case 'remove':
+                return {
+                    title: `Remove ${confirmAction.member.name}?`,
+                    description:
+                        'They will lose access to this Kitchen. You can invite them again later.',
+                };
+            case 'revoke':
+                return {
+                    title: 'Revoke this invitation?',
+                    description: `The link sent to ${confirmAction.invitation.email} will stop working.`,
+                };
+        }
+    })();
+
+    return (
+        <AppLayout title="Kitchen">
+            <PageHeader
+                eyebrow="The Kitchen"
+                title={household.name}
+                description="People, permissions and the settings that keep dinner moving."
+            />
+
+            <div className="mt-6 grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+                <div className="space-y-5">
+                    <Card>
+                        <div className="flex items-center justify-between gap-3">
+                            <CardTitle>Household settings</CardTitle>
+                            <Badge tone="sage">
+                                <ShieldCheck
+                                    aria-hidden="true"
+                                    className="size-3"
+                                />
+                                {can_manage ? 'Owner' : 'Member'}
+                            </Badge>
+                        </div>
+
+                        {can_manage ? (
+                            <form
+                                onSubmit={saveSettings}
+                                className="mt-4 space-y-4"
+                                noValidate
+                            >
+                                <Field
+                                    id="household-name"
+                                    label="Kitchen name"
+                                    error={settingsForm.errors.name}
+                                    required
+                                >
+                                    <TextInput
+                                        id="household-name"
+                                        value={settingsForm.data.name}
+                                        error={settingsForm.errors.name}
+                                        onChange={(event) =>
+                                            settingsForm.setData(
+                                                'name',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </Field>
+
+                                <Field
+                                    id="household-timezone"
+                                    label="Timezone"
+                                    error={settingsForm.errors.timezone}
+                                    hint="Changing this never shifts dates you've already planned."
+                                    required
+                                >
+                                    <Select
+                                        id="household-timezone"
+                                        value={settingsForm.data.timezone}
+                                        error={settingsForm.errors.timezone}
+                                        hint="Changing this never shifts dates you've already planned."
+                                        onChange={(event) =>
+                                            settingsForm.setData(
+                                                'timezone',
+                                                event.target.value,
+                                            )
+                                        }
+                                    >
+                                        {timezones.map((timezone) => (
+                                            <option
+                                                key={timezone}
+                                                value={timezone}
+                                            >
+                                                {timezoneLabel(timezone)}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                </Field>
+
+                                <Button
+                                    type="submit"
+                                    disabled={settingsForm.processing}
+                                >
+                                    {settingsForm.processing
+                                        ? 'Saving…'
+                                        : 'Save settings'}
+                                </Button>
+                            </form>
+                        ) : (
+                            <dl className="mt-4 space-y-3 text-sm">
+                                <div>
+                                    <dt className="text-muted">Kitchen name</dt>
+                                    <dd className="font-medium text-ink">
+                                        {household.name}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted">Timezone</dt>
+                                    <dd className="font-medium text-ink">
+                                        {timezoneLabel(household.timezone)}
+                                    </dd>
+                                </div>
+                                <p className="pt-1 text-muted">
+                                    Only the owner can change these settings.
+                                </p>
+                            </dl>
+                        )}
+                    </Card>
+
+                    <Card>
+                        <div className="flex items-center justify-between gap-3">
+                            <CardTitle>Members</CardTitle>
+                            <Badge>{members.length}</Badge>
+                        </div>
+                        <CardDescription>
+                            Everyone here can edit the shared Menu and plans.
+                        </CardDescription>
+
+                        <ul className="mt-4 divide-y divide-linen">
+                            {members.map((member) => (
+                                <li
+                                    key={member.id}
+                                    className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
+                                >
+                                    <Avatar name={member.name} />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-ink">
+                                            {member.name}
+                                            {member.is_self && (
+                                                <span className="text-muted">
+                                                    (you)
+                                                </span>
+                                            )}
+                                        </p>
+                                        <p className="truncate text-sm text-muted">
+                                            {member.email}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        {member.role === 'owner' && (
+                                            <Badge tone="mustard">Owner</Badge>
+                                        )}
+                                        {!member.is_verified && (
+                                            <Badge tone="neutral">
+                                                Unverified
+                                            </Badge>
+                                        )}
+                                        {can_manage &&
+                                            !member.is_self &&
+                                            member.role !== 'owner' && (
+                                                <Button
+                                                    variant="tertiary"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setConfirmAction({
+                                                            kind: 'remove',
+                                                            member,
+                                                        })
+                                                    }
+                                                    className="text-danger hover:bg-danger/10"
+                                                >
+                                                    <UserMinus
+                                                        aria-hidden="true"
+                                                        className="size-4"
+                                                    />
+                                                    Remove
+                                                </Button>
+                                            )}
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+
+                        {can_manage && (
+                            <form
+                                onSubmit={sendInvitation}
+                                className="mt-5 border-t border-linen pt-5"
+                                noValidate
+                            >
+                                <Field
+                                    id="invite-email"
+                                    label="Invite someone"
+                                    error={inviteForm.errors.email}
+                                    hint="They'll get a single-use link that expires in seven days."
+                                >
+                                    <div className="flex flex-col gap-2 sm:flex-row">
+                                        <TextInput
+                                            id="invite-email"
+                                            type="email"
+                                            name="email"
+                                            autoComplete="off"
+                                            placeholder="friend@example.com"
+                                            value={inviteForm.data.email}
+                                            error={inviteForm.errors.email}
+                                            onChange={(event) =>
+                                                inviteForm.setData(
+                                                    'email',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="sm:flex-1"
+                                        />
+                                        <Button
+                                            type="submit"
+                                            disabled={inviteForm.processing}
+                                        >
+                                            <UserPlus
+                                                aria-hidden="true"
+                                                className="size-4"
+                                            />
+                                            {inviteForm.processing
+                                                ? 'Sending…'
+                                                : 'Invite'}
+                                        </Button>
+                                    </div>
+                                </Field>
+                            </form>
+                        )}
+                    </Card>
+
+                    <Card>
+                        <div className="flex items-center justify-between gap-3">
+                            <CardTitle>Danger zone</CardTitle>
+                        </div>
+
+                        {can_manage ? (
+                            <>
+                                <CardDescription>
+                                    Deleting the Kitchen permanently removes its
+                                    memberships and invitations. Every meal idea
+                                    goes with it.
+                                </CardDescription>
+                                <Button
+                                    variant="danger"
+                                    className="mt-4"
+                                    onClick={() =>
+                                        setConfirmAction({ kind: 'delete' })
+                                    }
+                                >
+                                    <Trash2
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                    Delete Kitchen
+                                </Button>
+                                <p className="mt-3 text-sm text-muted">
+                                    Owners can't leave their own Kitchen. As the
+                                    owner, you can delete it or keep it.
+                                </p>
+                            </>
+                        ) : (
+                            <>
+                                <CardDescription>
+                                    Leaving removes your access. You'll need a
+                                    new invitation to come back.
+                                </CardDescription>
+                                <Button
+                                    variant="secondary"
+                                    className="mt-4"
+                                    onClick={() =>
+                                        setConfirmAction({ kind: 'leave' })
+                                    }
+                                >
+                                    <DoorOpen
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                    Leave Kitchen
+                                </Button>
+                            </>
+                        )}
+                    </Card>
+                </div>
+
+                <div className="space-y-5">
+                    {can_manage && (
+                        <Card>
+                            <div className="flex items-center justify-between gap-3">
+                                <CardTitle>Pending invitations</CardTitle>
+                                <Badge tone="primary">
+                                    {invitations.length}
+                                </Badge>
+                            </div>
+                            <CardDescription>
+                                Single-use links waiting for a yes.
+                            </CardDescription>
+
+                            {invitationUrl && (
+                                <Alert
+                                    tone="info"
+                                    title="Invitation link ready"
+                                    className="mt-4"
+                                >
+                                    <p className="mb-2 text-muted">
+                                        Mail is logged locally, so here's the
+                                        link to share directly.
+                                    </p>
+                                    <div className="flex gap-2">
+                                        <input
+                                            readOnly
+                                            value={invitationUrl}
+                                            aria-label="Invitation link"
+                                            className="min-w-0 flex-1 rounded-lg border border-control bg-surface px-2.5 py-2 text-xs text-ink"
+                                            onFocus={(event) =>
+                                                event.target.select()
+                                            }
+                                        />
+                                        <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            onClick={copyInvitationUrl}
+                                        >
+                                            {copied ? (
+                                                <Check
+                                                    aria-hidden="true"
+                                                    className="size-4"
+                                                />
+                                            ) : (
+                                                <Copy
+                                                    aria-hidden="true"
+                                                    className="size-4"
+                                                />
+                                            )}
+                                            {copied ? 'Copied' : 'Copy'}
+                                        </Button>
+                                    </div>
+                                </Alert>
+                            )}
+
+                            {invitations.length === 0 ? (
+                                <p className="mt-4 text-sm text-muted">
+                                    No pending invitations. Suspiciously peaceful.
+                                </p>
+                            ) : (
+                                <ul className="mt-4 divide-y divide-linen">
+                                    {invitations.map((invitation) => (
+                                        <li
+                                            key={invitation.id}
+                                            className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
+                                        >
+                                            <Mail
+                                                aria-hidden="true"
+                                                className="size-4 shrink-0 text-muted"
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-sm font-medium text-ink">
+                                                    {invitation.email}
+                                                </p>
+                                                <p className="text-xs text-muted">
+                                                    Expires{' '}
+                                                    {dateFormatter.format(
+                                                        new Date(
+                                                            invitation.expires_at,
+                                                        ),
+                                                    )}
+                                                </p>
+                                            </div>
+                                            <Button
+                                                variant="tertiary"
+                                                size="sm"
+                                                className="text-danger hover:bg-danger/10"
+                                                onClick={() =>
+                                                    setConfirmAction({
+                                                        kind: 'revoke',
+                                                        invitation,
+                                                    })
+                                                }
+                                            >
+                                                Revoke
+                                            </Button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </Card>
+                    )}
+
+                    <Card>
+                        <CardTitle>Your Kitchens</CardTitle>
+                        <CardDescription>
+                            You're a member of {households.length}{' '}
+                            {households.length === 1 ? 'Kitchen' : 'Kitchens'}.
+                        </CardDescription>
+                        <ul className="mt-3 space-y-1.5">
+                            {households.map((item) => (
+                                <li
+                                    key={item.id}
+                                    className="flex items-center justify-between gap-2 rounded-lg bg-linen/30 px-3 py-2 text-sm"
+                                >
+                                    <span className="truncate font-medium text-ink">
+                                        {item.name}
+                                    </span>
+                                    {item.id === household.id && (
+                                        <Badge tone="sage">Current</Badge>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </Card>
+
+                    <Card>
+                        <CardTitle>Session</CardTitle>
+                        <CardDescription>
+                            Done for today? Sign out and let someone else pick.
+                        </CardDescription>
+                        <Button
+                            variant="secondary"
+                            className="mt-4 w-full"
+                            onClick={() => router.post('/logout')}
+                        >
+                            Sign out
+                        </Button>
+                    </Card>
+                </div>
+            </div>
+
+            <Dialog
+                open={confirmAction !== null}
+                onClose={closeConfirm}
+                title={dialogCopy.title}
+                description={dialogCopy.description}
+                tone={
+                    confirmAction?.kind === 'delete' ? 'danger' : 'default'
+                }
+                footer={
+                    <>
+                        <Button
+                            variant="secondary"
+                            onClick={closeConfirm}
+                            disabled={working}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={runConfirm}
+                            disabled={
+                                working ||
+                                (confirmAction?.kind === 'delete' &&
+                                    !deleteConfirmed)
+                            }
+                        >
+                            {working
+                                ? 'Working…'
+                                : confirmAction?.kind === 'delete'
+                                  ? 'Delete Kitchen'
+                                  : confirmAction?.kind === 'leave'
+                                    ? 'Leave Kitchen'
+                                    : confirmAction?.kind === 'remove'
+                                      ? 'Remove member'
+                                      : 'Revoke invitation'}
+                        </Button>
+                    </>
+                }
+            >
+                {confirmAction?.kind === 'delete' && (
+                    <Field
+                        id="confirm-household-name"
+                        label={`Type “${household.name}” to confirm`}
+                        required
+                    >
+                        <TextInput
+                            id="confirm-household-name"
+                            value={confirmation}
+                            autoComplete="off"
+                            onChange={(event) =>
+                                setConfirmation(event.target.value)
+                            }
+                        />
+                    </Field>
+                )}
+            </Dialog>
+        </AppLayout>
+    );
+}
