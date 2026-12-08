@@ -20,7 +20,7 @@ export function Wordmark({
                 <span
                     className={cn(
                         'font-serif font-semibold tracking-tight text-ink',
-                        compact ? 'text-base sm:text-lg' : 'text-xl',
+                        compact ? 'text-sm sm:text-lg' : 'text-lg sm:text-xl',
                     )}
                 >
                     What the Hell's for Dinner?

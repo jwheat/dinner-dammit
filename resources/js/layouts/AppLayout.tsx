@@ -53,7 +53,7 @@ function HouseholdSwitcher({ compact = false }: { compact?: boolean }) {
     }
 
     return (
-        <div className="relative flex items-center">
+        <div className="relative hidden items-center sm:flex">
             <label htmlFor="household-switcher" className="sr-only">
                 Current Kitchen
             </label>
@@ -121,7 +121,7 @@ export function AppLayout({
 
                     <nav
                         aria-label="Primary"
-                        className="hidden items-center gap-1 md:flex"
+                        className="hidden items-center gap-1 lg:flex"
                     >
                         {navigation.map((item) => {
                             const active = isActive(url, item.href);
@@ -175,7 +175,7 @@ export function AppLayout({
 
             <main
                 id="main"
-                className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 md:pb-12"
+                className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:pb-12"
             >
                 <FlashMessages />
                 {children}
@@ -183,7 +183,7 @@ export function AppLayout({
 
             <nav
                 aria-label="Primary"
-                className="fixed inset-x-0 bottom-0 z-30 border-t border-linen bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+                className="fixed inset-x-0 bottom-0 z-30 border-t border-linen bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
             >
                 <div className="grid grid-cols-5">
                     {navigation.map((item) => {

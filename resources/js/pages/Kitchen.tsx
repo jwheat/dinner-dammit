@@ -589,8 +589,20 @@ export default function Kitchen({
                                     <span className="truncate font-medium text-ink">
                                         {item.name}
                                     </span>
-                                    {item.id === household.id && (
+                                    {item.id === household.id ? (
                                         <Badge tone="sage">Current</Badge>
+                                    ) : (
+                                        <Button
+                                            variant="tertiary"
+                                            size="sm"
+                                            onClick={() =>
+                                                router.post(
+                                                    `/households/${item.id}/switch`,
+                                                )
+                                            }
+                                        >
+                                            Switch
+                                        </Button>
                                     )}
                                 </li>
                             ))}
