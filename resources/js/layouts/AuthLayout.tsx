@@ -19,7 +19,7 @@ export function AuthLayout({
             <header className="px-4 py-6 sm:px-6">
                 <Link
                     href="/"
-                    aria-label="What the Hell's for Dinner? — home"
+                    aria-label="Dinner, Dammit — home"
                     className="inline-flex"
                 >
                     <Wordmark />

@@ -1,10 +1,10 @@
-# What the Hell's for Dinner? — Design specification
+# Dinner, Dammit — Design specification
 
 Status: approved visual direction; implementation guidelines proposed. Companion to PRODUCT.md, MVP.md, DATA_MODEL.md and RECIPE_ENGINE.md. This document does not expand MVP scope.
 
 ## Brand
 
-Green Mohawk Labs. Product name: What the Hell's for Dinner? Tagline: Dinner. Figured out.
+Green Mohawk Labs. Product name: Dinner, Dammit. Tagline: Dinner. Figured out.
 
 Modern Kitchen with Retro Diner humor: warm, welcoming, editorial, practical and lightly irreverent. Sophisticated design, unsophisticated sense of humor. Avoid generic SaaS dashboards, excessive gradients, decorative clutter and compulsory food photography.
 

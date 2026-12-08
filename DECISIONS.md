@@ -1,4 +1,4 @@
-# Resolved decisions — What the Hell's for Dinner?
+# Resolved decisions — Dinner, Dammit
 
 Status: resolved during planning review. These decisions consolidate the product and technical decisions made by the product owner and are authoritative source-of-truth documents for implementation until challenged otherwise.
 
@@ -87,4 +87,12 @@ These are implementation-level decisions made while building Phase 1 within the 
 - **Local invitation visibility:** with the local log mailer, the inviter is shown the generated invitation link once on the Kitchen page so the flow is testable without a real mail provider. Only the inviter (owner) sees it; raw tokens are never persisted.
 - **Control border contrast:** the DESIGN.md `border` token (#9B9589) is 2.7:1–3.0:1 against the cream/surface backgrounds, below WCAG 2.2 AA's 3:1 requirement for essential non-text controls. Essential control outlines therefore use a slightly darker derived neutral, `control` (#8A8478, ≥3.4:1). Decorative separators continue to use `border`. This is an accessibility correction within the approved palette, not a new visual direction.
 - **Test database:** PHPUnit runs against SQLite `:memory:` with the array mailer; local development runs MySQL. Tests use `withoutVite()` so they do not depend on built assets.
+
+## 13. Product name rebrand
+
+- The product name changed from "What the Hell's for Dinner?" to **Dinner, Dammit** because the domains for the original name were taken. The tagline remains **Dinner. Figured out.**; Green Mohawk Labs remains the label.
+- The rename covers every actual reference to the product name: documentation titles, the UI wordmark, page metadata, invitation email header, favicon and manifest labels, ARIA labels, `APP_NAME`/`VITE_APP_NAME`, the transaction mail-from domain and the Composer/npm package metadata.
+- Persistence and environment identifiers follow the new name: local MySQL database `dinner_dammit` and dev mail-from `hello@dinnerdammit.test`. The old local database was empty and was dropped after the new database was migrated.
+- Thematic copy that plays on the original phrasing is not the product name and was deliberately left unchanged: the `PRODUCT.md` future-feature titles ("What the Hell Do We Need?", "What the Hell Is Everyone Else Eating?") and the closing line of `AGENTS.md`. These are flagged for product-owner review rather than silently rewritten.
+- The repository itself is renamed separately by the product owner; no code depends on the repository directory name.
 

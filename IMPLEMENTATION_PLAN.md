@@ -1,4 +1,4 @@
-# Implementation Plan — What the Hell's for Dinner?
+# Implementation Plan — Dinner, Dammit
 
 > **Status: Approved.** This document consolidates the approved implementation phases, dependencies, deliverables, acceptance criteria and testing requirements for the MVP. The specification documents remain authoritative: `PRODUCT.md`, `MVP.md`, `DATA_MODEL.md`, `DESIGN.md`, `RECIPE_ENGINE.md`, and `DECISIONS.md`.
 

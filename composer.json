@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "green-mohawk-labs/dinner-dammit",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Dinner, Dammit — a shared household meal planner.",
+    "keywords": ["meal-planning", "households", "laravel"],
     "license": "MIT",
     "require": {
         "php": "^8.3",

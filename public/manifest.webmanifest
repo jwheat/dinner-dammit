@@ -1,6 +1,6 @@
 {
-    "name": "What the Hell's for Dinner?",
-    "short_name": "Dinner?",
+    "name": "Dinner, Dammit",
+    "short_name": "Dinner, Dammit",
     "description": "Dinner. Figured out. A shared household meal planner.",
     "start_url": "/today",
     "display": "standalone",

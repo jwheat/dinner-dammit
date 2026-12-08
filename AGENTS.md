@@ -1,6 +1,6 @@
-# Project Kickoff: What the Hell's for Dinner?
+# Project Kickoff: Dinner, Dammit
 
-We are building **What the Hell's for Dinner?**, a Green Mohawk Labs project.
+We are building **Dinner, Dammit**, a Green Mohawk Labs project.
 
 **Tagline:** Dinner. Figured out.
 

@@ -1,4 +1,4 @@
-# Project Progress — What the Hell's for Dinner?
+# Project Progress — Dinner, Dammit
 
 > Session continuity file. Read alongside `AGENTS.md`, `DECISIONS.md` and the specification documents. See AGENTS.md "Session Continuity and Model Handoffs" for required handoff practices.
 
@@ -8,7 +8,7 @@
 - **Next milestone:** Phase 2 — The Menu ("Ideas worth eating").
 - **Stack:** Laravel 13.46 / PHP 8.4, Inertia.js 3 + React 19 + TypeScript, Tailwind CSS 4, MySQL 8.4, Laravel Fortify.
 - **Git state:** Application scaffold, Phase 1 features, tests and documentation are committed as the Phase 1 milestone (see `git log`).
-- **Database:** Local MySQL database `what_the_hells_for_dinner`; tests run on SQLite `:memory:` via `phpunit.xml`.
+- **Database:** Local MySQL database `dinner_dammit`; tests run on SQLite `:memory:` via `phpunit.xml`.
 
 ## Phase 1 — completed
 
@@ -58,6 +58,12 @@
 - Browser-detected IANA timezone on onboarding; server-side validation via `DateTimeZone` identifiers.
 - Configurable fallback (`HOUSEHOLD_FALLBACK_TIMEZONE`, default `UTC`), also used when the submitted value is invalid.
 - Household timezone editable by the owner; no scheduled meal dates exist yet, so no date-shifting behavior is exercised until Phase 3.
+
+### Product rebrand
+
+- Product renamed from "What the Hell's for Dinner?" to **Dinner, Dammit**; tagline unchanged ("Dinner. Figured out.").
+- Updated documentation titles, UI wordmark, page metadata, invitation email, favicon/manifest labels, ARIA labels, `APP_NAME`, mail-from domain, Composer/npm metadata and the local database name (`dinner_dammit`).
+- Re-verified after the rename: `php artisan test` (53 tests, 371 assertions), `npm run typecheck`, `npm run build`, Pint.
 
 ### Tests and checks
 

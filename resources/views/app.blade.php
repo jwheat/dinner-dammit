@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-        <meta name="description" content="What the Hell's for Dinner? — dinner, figured out. A shared household meal planner.">
+        <meta name="description" content="Dinner, Dammit — dinner, figured out. A shared household meal planner.">
         <meta name="theme-color" content="#F8F5ED">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="manifest" href="/manifest.webmanifest">

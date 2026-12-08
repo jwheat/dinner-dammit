@@ -1,4 +1,4 @@
-# What the Hell's for Dinner?
+# Dinner, Dammit
 
 **Dinner. Figured out.**
 
@@ -33,7 +33,7 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Set the database credentials in `.env`, create the database, then run:
+Set the database credentials in `.env` (the example uses `dinner_dammit`), create the database, then run:
 
 ```bash
 php artisan migrate

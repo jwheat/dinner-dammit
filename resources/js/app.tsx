@@ -6,7 +6,7 @@ import type { ComponentType } from 'react';
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 
-const appName = import.meta.env.VITE_APP_NAME || "What the Hell's for Dinner?";
+const appName = import.meta.env.VITE_APP_NAME || "Dinner, Dammit";
 
 const pages = import.meta.glob<{ default: ComponentType }>(
     './pages/**/*.tsx',

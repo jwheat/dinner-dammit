@@ -23,7 +23,7 @@ export function Wordmark({
                         compact ? 'text-sm sm:text-lg' : 'text-lg sm:text-xl',
                     )}
                 >
-                    What the Hell's for Dinner?
+                    Dinner, Dammit
                 </span>
                 {!compact && (
                     <span className="mt-1 text-xs font-medium tracking-[0.14em] text-muted uppercase">

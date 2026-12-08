@@ -9,7 +9,7 @@ export default function NotFound() {
             <Head title="Not found" />
 
             <header className="px-4 py-6 sm:px-6">
-                <Link href="/" aria-label="What the Hell's for Dinner? — home">
+                <Link href="/" aria-label="Dinner, Dammit — home">
                     <Wordmark />
                 </Link>
             </header>
