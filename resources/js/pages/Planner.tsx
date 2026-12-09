@@ -118,11 +118,15 @@ function MealPlanCard({
             <p className="mt-2 text-sm font-medium text-ink">{dishes}</p>
 
             {plan.notes ? (
-                <p className="mt-1 text-xs leading-relaxed text-muted">{plan.notes}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted">
+                    {plan.notes}
+                </p>
             ) : null}
 
             {plan.status === 'eaten' && plan.eaten_at ? (
-                <p className="mt-1 text-xs text-muted">Ate at {plan.eaten_at}</p>
+                <p className="mt-1 text-xs text-muted">
+                    Ate at {plan.eaten_at}
+                </p>
             ) : null}
 
             {plan.status === 'planned' ? (
@@ -162,21 +166,29 @@ export default function Planner({
 
     const [addOpen, setAddOpen] = useState(false);
     const [addDate, setAddDate] = useState(start);
-    const [addMealType, setAddMealType] = useState<string>(enabledMealTypes[0] ?? 'dinner');
+    const [addMealType, setAddMealType] = useState<string>(
+        enabledMealTypes[0] ?? 'dinner',
+    );
     const [addKind, setAddKind] = useState<MealPlanKindValue>('home');
     const [addNotes, setAddNotes] = useState('');
-    const [selectedDishes, setSelectedDishes] = useState<Record<number, boolean>>({});
+    const [selectedDishes, setSelectedDishes] = useState<
+        Record<number, boolean>
+    >({});
 
     const firstDate = calendarDays[0]?.date ?? start;
     const lastDate = calendarDays[calendarDays.length - 1]?.date ?? start;
-    const selectedDishCount = Object.values(selectedDishes).filter(Boolean).length;
+    const selectedDishCount = Object.values(selectedDishes).filter(Boolean)
+        .length;
 
     function navigateWeek(delta: number) {
-        router.get(
-            '/planner',
-            { start: shiftDays(firstDate, delta), days },
-            { preserveScroll: true, preserveState: true, replace: true },
-        );
+        router.get('/planner', {
+            start: shiftDays(firstDate, delta),
+            days,
+        }, {
+            preserveScroll: true,
+            preserveState: true,
+            replace: true,
+        });
     }
 
     function toggleDish(id: number) {
@@ -184,17 +196,25 @@ export default function Planner({
     }
 
     function markEaten(plan: MealPlanSummary) {
-        router.patch(`/calendar/plans/${plan.id}/status`, {
-            status: 'eaten',
-            version: plan.version,
-        }, { preserveScroll: true });
+        router.patch(
+            `/calendar/plans/${plan.id}/status`,
+            {
+                status: 'eaten',
+                version: plan.version,
+            },
+            { preserveScroll: true },
+        );
     }
 
     function skipPlan(plan: MealPlanSummary) {
-        router.patch(`/calendar/plans/${plan.id}/status`, {
-            status: 'skipped',
-            version: plan.version,
-        }, { preserveScroll: true });
+        router.patch(
+            `/calendar/plans/${plan.id}/status`,
+            {
+                status: 'skipped',
+                version: plan.version,
+            },
+            { preserveScroll: true },
+        );
     }
 
     function cancelPlan(plan: MealPlanSummary) {
@@ -205,12 +225,16 @@ export default function Planner({
     }
 
     function haveItAgain(plan: MealPlanSummary) {
-        router.post('/history/have-it-again', {
-            source_meal_plan_id: plan.id,
-            meal_date: shiftDays(plan.meal_date, 7),
-            meal_type: plan.meal_type,
-            replace: false,
-        }, { preserveScroll: true });
+        router.post(
+            '/history/have-it-again',
+            {
+                source_meal_plan_id: plan.id,
+                meal_date: shiftDays(plan.meal_date, 7),
+                meal_type: plan.meal_type,
+                replace: false,
+            },
+            { preserveScroll: true },
+        );
     }
 
     function submitAdd(event: FormEvent) {
@@ -238,7 +262,15 @@ export default function Planner({
                 notes: addNotes.trim() || null,
                 dishes,
             },
-            { preserveScroll: true, preserveState: true },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    setAddOpen(false);
+                    setSelectedDishes({});
+                    setAddNotes('');
+                },
+            },
         );
     }
 
@@ -284,11 +316,15 @@ export default function Planner({
                     </p>
 
                     <form
-                        id="plan-meal-form"
                         onSubmit={submitAdd}
                         className="mt-4 grid gap-4 sm:grid-cols-2"
                     >
-                        <Field id="plan-date" label="Date" required>
+                        <Field
+                            id="plan-date"
+                            label="Date"
+                            error={errors.meal_date}
+                            required
+                        >
                             <TextInput
                                 id="plan-date"
                                 type="date"
@@ -298,7 +334,12 @@ export default function Planner({
                             />
                         </Field>
 
-                        <Field id="plan-meal-type" label="Meal type" required>
+                        <Field
+                            id="plan-meal-type"
+                            label="Meal type"
+                            error={errors.meal_type}
+                            required
+                        >
                             <Select
                                 id="plan-meal-type"
                                 value={addMealType}
@@ -312,7 +353,12 @@ export default function Planner({
                             </Select>
                         </Field>
 
-                        <Field id="plan-kind" label="Kind" required>
+                        <Field
+                            id="plan-kind"
+                            label="Kind"
+                            error={errors.kind}
+                            required
+                        >
                             <Select
                                 id="plan-kind"
                                 value={addKind}
@@ -328,7 +374,11 @@ export default function Planner({
                             </Select>
                         </Field>
 
-                        <Field id="plan-notes" label="Notes">
+                        <Field
+                            id="plan-notes"
+                            label="Notes"
+                            error={errors.notes}
+                        >
                             <Textarea
                                 id="plan-notes"
                                 value={addNotes}
@@ -341,6 +391,14 @@ export default function Planner({
                             <p className="mt-1 text-sm text-muted">
                                 Pick from the Menu, or bring a whole new idea.
                             </p>
+                            {errors.dishes ? (
+                                <p
+                                    role="alert"
+                                    className="mt-1 text-sm font-medium text-danger"
+                                >
+                                    {errors.dishes}
+                                </p>
+                            ) : null}
                             <div className="mt-2 grid gap-2 sm:grid-cols-2">
                                 {menuItems.length === 0 ? (
                                     <p className="text-sm text-muted">
@@ -365,21 +423,24 @@ export default function Planner({
                                 )}
                             </div>
                         </div>
-                    </form>
 
-                    <div className="mt-5 flex flex-wrap items-center gap-2">
-                        <Button type="submit" disabled={selectedDishCount === 0}>
-                            <Plus aria-hidden="true" className="size-4" />
-                            Schedule
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => setAddOpen(false)}
-                        >
-                            Close
-                        </Button>
-                    </div>
+                        <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                            <Button
+                                type="submit"
+                                disabled={selectedDishCount === 0}
+                            >
+                                <Plus aria-hidden="true" className="size-4" />
+                                Schedule
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={() => setAddOpen(false)}
+                            >
+                                Close
+                            </Button>
+                        </div>
+                    </form>
                 </Card>
             ) : null}
 

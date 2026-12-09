@@ -6,8 +6,9 @@
 
 - **Phase:** Phase 3 — Calendar & History ("Know what you ate") is complete (backend, Planner and History screens shipped; automatic generation remains Phase 4).
 - **Next milestone:** Phase 4 — Planner: "Dinner. Figured out."
+- **Planner Schedule button:** Fixed (see "Defect fixes" below). The previous entry claiming a `useForm()` rewrite had fixed this was incorrect — that change made the form unreachable.
 - **Stack:** Laravel 13.46 / PHP 8.4, Inertia.js 3 + React 19 + TypeScript, Tailwind CSS 4, MySQL 8.4, Laravel Fortify.
-- **Git state:** Phase 1 and Phase 2 are committed as milestone commits (see `git log`). Phase 3 changes are currently uncommitted on top.
+- **Git state:** Phase 1 and Phase 2 are committed as milestone commits (see `git log`). Phase 3 changes plus the Planner submit-button fix are currently uncommitted on top.
 - **Database:** Local MySQL database `dinner_dammit`; tests run on SQLite `:memory:` via `phpunit.xml`.
 
 ## Phase 3 — completed ("The Calendar and the History")
@@ -150,6 +151,22 @@
 - `npm run build`: passing.
 - Manual smoke check of `/login`, `/register`, `/forgot-password`, invitation page, authenticated redirects and branded 404.
 
+## Defect fixes
+
+### Planner "Schedule" did nothing (no request, no console error)
+
+- **Symptom:** On `/planner`, opening "Plan a meal", ticking a Menu idea and clicking **Schedule** produced no navigation, no console error and no Network activity.
+- **Root cause:** The `Schedule` button (`type="submit"`) was rendered as a sibling *after* the closing `</form>` tag, with no `form` attribute. A submit button that is not associated with a form has no default action, so the browser did nothing and `onSubmit` never fired. Nothing reached Inertia, which is why no request appeared.
+- **Compounding factor:** An uncommitted refactor had converted the form to a shared `useForm()` instance without wiring it to the existing `addDate` / `addMealType` / `addKind` / `addNotes` state, so even a successful submit would have posted empty defaults. It also routed the per-plan **Mark eaten** / **Skip** / **Cancel plan** actions through `useForm().post()` / `.delete()`, sending `POST` to a `PATCH` route with no `status` or `version` payload, and dropped the optimistic-concurrency `version` from the delete call.
+- **Fix (`resources/js/pages/Planner.tsx`):**
+  - The action row now lives *inside* the `<form>`, so the native submit path is restored.
+  - Reverted the shared `useForm()`; the add-meal form keeps its controlled local state and posts via `router.post`.
+  - Restored `router.patch` with `status` + `version` for mark-eaten/skip and `router.delete` with `data: { version }` for cancel.
+  - The panel now closes and clears dish/notes selections on success, so an immediate second click cannot raise a false "slot is already taken".
+  - Field-level validation errors (`meal_date`, `meal_type`, `kind`, `notes`, `dishes`) are now surfaced instead of failing silently.
+- **Verification:** `npm run typecheck` and `npm run build` pass; `php artisan test` remains 100 tests / 877 assertions passing. The bug was client-side only and no browser automation suite exists, so confirmation is by source inspection plus build — see the note below.
+- **Related pattern check:** `Menu/Starters.tsx` and `components/menu/MenuItemFormDialog.tsx` also render submit buttons outside their `<form>`, but both correctly associate them with the `form` attribute, so they are unaffected.
+
 ## Known limitations and notes
 
 - Automatic meal-planner generation remains Phase 4; the Planner screen is manual-planning complete.
@@ -158,7 +175,7 @@
 - Email verification is required only for invitation acceptance, matching `MVP.md`. Other app routes do not currently use the `verified` middleware.
 - Dark mode is deferred; the token structure supports adding it later.
 - Production email transport remains an open operational decision; local development uses the log mailer.
-- Frontend verification is TypeScript/build plus server-rendered Inertia tests; no browser automation suite is configured yet. Responsive checks are manual.
+- Frontend verification is TypeScript/build plus server-rendered Inertia tests; no browser automation suite is configured yet. Responsive checks are manual. This gap is why the Planner submit-button defect reached a "fixed" status in this file without actually being fixed — client-side interaction bugs are currently only catchable by hand.
 - The specified `border` token (#9B9589) does not reach the 3:1 WCAG non-text contrast requirement against the cream/surface backgrounds. Essential control outlines therefore use a slightly darker derived token `control` (#8A8478); decorative borders still use `border`. Recorded in `DECISIONS.md`.
 
 ## Outstanding decisions / open items
