@@ -393,6 +393,148 @@ class PlannerTest extends TestCase
         $this->assertSame('Commit me', $plan->items()->sole()->name_snapshot);
     }
 
+    public function test_rerolling_a_day_replaces_the_idea_it_was_showing(): void
+    {
+        foreach (['A', 'B', 'C', 'D', 'E', 'F'] as $name) {
+            $this->makeItem($this->household, ['name' => "Idea {$name}"]);
+        }
+
+        $first = $this->preview(['repeat_days' => 0, 'seed' => 9001]);
+        $target = $first['entries'][0];
+
+        $pins = collect($first['entries'])
+            ->reject(fn (array $entry): bool => $entry['meal_date'] === $target['meal_date'])
+            ->map(fn (array $entry): array => [
+                'meal_date' => $entry['meal_date'],
+                'menu_item_id' => $entry['menu_item_id'],
+                'kind' => $entry['kind'],
+            ])
+            ->values()
+            ->all();
+
+        $second = $this->preview([
+            'repeat_days' => 0,
+            'seed' => 9002,
+            'pinned' => $pins,
+            'avoid' => [[
+                'meal_date' => $target['meal_date'],
+                'menu_item_id' => $target['menu_item_id'],
+                'kind' => 'home',
+            ]],
+        ]);
+
+        $rerolled = collect($second['entries'])
+            ->firstWhere('meal_date', $target['meal_date']);
+
+        $this->assertNotNull($rerolled);
+        $this->assertNotSame($target['menu_item_id'], $rerolled['menu_item_id']);
+
+        // The rest of the week is untouched and nothing dropped out.
+        $this->assertSame($first['summary']['filled'], $second['summary']['filled']);
+        $this->assertSame([], $second['gaps']);
+    }
+
+    public function test_rerolling_keeps_the_only_eligible_idea_instead_of_emptying_the_day(): void
+    {
+        $only = $this->makeItem($this->household, ['name' => 'Only option']);
+
+        $first = $this->preview(['repeat_days' => 0]);
+        $date = $first['entries'][0]['meal_date'];
+
+        $second = $this->preview([
+            'repeat_days' => 0,
+            'seed' => 4321,
+            'avoid' => [[
+                'meal_date' => $date,
+                'menu_item_id' => $only->getKey(),
+                'kind' => 'home',
+            ]],
+        ]);
+
+        $entry = collect($second['entries'])->firstWhere('meal_date', $date);
+
+        $this->assertNotNull($entry);
+        $this->assertSame('Only option', $entry['name']);
+        $this->assertSame('home', $entry['kind']);
+
+        // A rejected idea never leaves a hole in the week.
+        $this->assertSame([], $second['gaps']);
+    }
+
+    public function test_rerolling_a_leftover_night_produces_a_real_meal(): void
+    {
+        foreach (['A', 'B', 'C', 'D', 'E', 'F'] as $name) {
+            $this->makeItem($this->household, ['name' => "Idea {$name}"]);
+        }
+
+        $first = $this->preview(['repeat_days' => 0, 'include_leftovers' => true]);
+        $leftover = collect($first['entries'])->firstWhere('kind', 'leftovers');
+
+        $this->assertNotNull($leftover);
+        $this->assertSame('2026-12-20', $leftover['meal_date']);
+
+        $second = $this->preview([
+            'repeat_days' => 0,
+            'include_leftovers' => true,
+            'seed' => 777,
+            'avoid' => [[
+                'meal_date' => '2026-12-20',
+                'menu_item_id' => null,
+                'kind' => 'leftovers',
+            ]],
+        ]);
+
+        $replacement = collect($second['entries'])
+            ->firstWhere('meal_date', '2026-12-20');
+
+        $this->assertNotNull($replacement);
+        $this->assertSame('home', $replacement['kind']);
+        $this->assertNotNull($replacement['menu_item_id']);
+
+        // Still exactly one leftover night for the week.
+        $this->assertSame(1, $second['summary']['leftovers']);
+    }
+
+    public function test_a_pinned_leftover_night_is_preserved(): void
+    {
+        foreach (['A', 'B', 'C', 'D', 'E', 'F'] as $name) {
+            $this->makeItem($this->household, ['name' => "Idea {$name}"]);
+        }
+
+        $first = $this->preview(['repeat_days' => 0, 'include_leftovers' => true]);
+
+        $pins = collect($first['entries'])
+            ->map(fn (array $entry): array => [
+                'meal_date' => $entry['meal_date'],
+                'menu_item_id' => $entry['menu_item_id'],
+                'kind' => $entry['kind'],
+            ])
+            ->values()
+            ->all();
+
+        $second = $this->preview([
+            'repeat_days' => 0,
+            'include_leftovers' => true,
+            'seed' => 31337,
+            'pinned' => $pins,
+        ]);
+
+        $shape = fn (array $preview): array => array_map(
+            fn (array $entry): array => [
+                $entry['meal_date'],
+                $entry['kind'],
+                $entry['menu_item_id'],
+            ],
+            $preview['entries'],
+        );
+
+        $this->assertSame(
+            $shape($first),
+            $shape($second),
+            'Pinning every entry, including the leftover night, should reproduce the week exactly.',
+        );
+    }
+
     public function test_commit_replaces_an_unlocked_planned_slot_when_requested(): void
     {
         $existing = $this->plan('2026-12-14', $this->makeItem($this->household, ['name' => 'Old hack']));

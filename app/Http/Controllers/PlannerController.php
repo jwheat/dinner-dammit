@@ -75,6 +75,7 @@ class PlannerController extends Controller
             'replace_unlocked' => $request->boolean('replace_unlocked'),
             'seed' => $request->validated('seed'),
             'pinned' => $request->validated('pinned') ?? [],
+            'avoid' => $request->validated('avoid') ?? [],
             'entries' => $request->validated('entries') ?? [],
         ];
     }

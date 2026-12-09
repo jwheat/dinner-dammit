@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\MealPlanKind;
 use App\Enums\MealType;
 use App\Models\Household;
 use App\Services\PlanningSettingsService;
@@ -34,7 +35,12 @@ class PreviewPlanRequest extends FormRequest
             'seed' => ['nullable', 'integer', 'min:0'],
             'pinned' => ['nullable', 'array', 'max:60'],
             'pinned.*.meal_date' => ['required', 'date'],
-            'pinned.*.menu_item_id' => ['required', 'integer'],
+            'pinned.*.menu_item_id' => ['nullable', 'integer', 'min:1'],
+            'pinned.*.kind' => ['nullable', Rule::enum(MealPlanKind::class)],
+            'avoid' => ['nullable', 'array', 'max:60'],
+            'avoid.*.meal_date' => ['required', 'date'],
+            'avoid.*.kind' => ['nullable', Rule::enum(MealPlanKind::class)],
+            'avoid.*.menu_item_id' => ['nullable', 'integer', 'min:1'],
         ];
     }
 

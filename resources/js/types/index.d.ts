@@ -146,6 +146,27 @@ export interface PlannerPreferences {
 
 export type PlannerEntrySource = 'generated' | 'pinned' | 'leftovers';
 
+/** A preview entry the client wants preserved on the next generation. */
+export interface PlannerPin {
+    meal_date: string;
+    menu_item_id: number | null;
+    kind: 'home' | 'leftovers';
+}
+
+/** A preview entry the user just rejected for a specific day (reroll). */
+export interface PlannerAvoid {
+    meal_date: string;
+    menu_item_id: number | null;
+    kind: 'home' | 'leftovers';
+}
+
+/** The entry a reroll replaced, so the UI can tell whether it changed. */
+export interface PlannerReroll {
+    meal_date: string;
+    previous_menu_item_id: number | null;
+    previous_kind: 'home' | 'leftovers';
+}
+
 export interface PlannerEntry {
     meal_date: string;
     meal_type: MealTypeValue;

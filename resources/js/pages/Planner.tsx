@@ -19,8 +19,11 @@ import type {
     MealPlanStatusValue,
     MealPlanSummary,
     Option,
+    PlannerAvoid,
+    PlannerPin,
     PlannerPreview,
     PlannerProps,
+    PlannerReroll,
     SharedProps,
 } from '@/types';
 
@@ -192,6 +195,10 @@ export default function Planner({
     const [generating, setGenerating] = useState(false);
     const [saving, setSaving] = useState(false);
     const [generatorError, setGeneratorError] = useState<string | null>(null);
+    const [rerollNotice, setRerollNotice] = useState<{
+        meal_date: string;
+        name: string | null;
+    } | null>(null);
 
     const firstDate = calendarDays[0]?.date ?? start;
     const lastDate = calendarDays[calendarDays.length - 1]?.date ?? start;
@@ -283,13 +290,16 @@ export default function Planner({
     /**
      * Pins are the preview entries the client wants kept. Locked entries
      * survive a full regeneration; a reroll pins everything except the day
-     * being replaced.
+     * being replaced. Leftover nights are pinned by kind because they have no
+     * menu idea to identify them.
      */
     async function requestPreview(
-        pins: Array<{ meal_date: string; menu_item_id: number }>,
+        pins: PlannerPin[],
         overrides: Partial<{
             repeat_days: number;
             replace_unlocked: boolean;
+            avoid: PlannerAvoid[];
+            reroll: PlannerReroll;
         }> = {},
     ) {
         setGenerating(true);
@@ -308,15 +318,34 @@ export default function Planner({
                 replace_unlocked: overrides.replace_unlocked ?? genReplace,
                 seed: Date.now() % 2147483647,
                 pinned: pins,
+                avoid: overrides.avoid ?? [],
             });
 
             setPreview(result);
+
+            // Reroll only "worked" if that day actually changed. When nothing
+            // else fits, say so rather than looking like a broken button.
+            const rerolled = overrides.reroll
+                ? result.entries.find(
+                      (entry) => entry.meal_date === overrides.reroll?.meal_date,
+                  )
+                : undefined;
+
+            setRerollNotice(
+                overrides.reroll &&
+                    rerolled &&
+                    rerolled.menu_item_id ===
+                        overrides.reroll.previous_menu_item_id &&
+                    rerolled.kind === overrides.reroll.previous_kind
+                    ? { meal_date: rerolled.meal_date, name: rerolled.name }
+                    : null,
+            );
 
             // Keep a lock only while the entry it protected still exists.
             const nextLocked: Record<string, boolean> = {};
 
             for (const entry of result.entries) {
-                if (locked[entry.meal_date] && entry.menu_item_id !== null) {
+                if (locked[entry.meal_date]) {
                     nextLocked[entry.meal_date] = true;
                 }
             }
@@ -333,13 +362,12 @@ export default function Planner({
         }
     }
 
-    function pinList(entries: PlannerPreview['entries']) {
-        return entries
-            .filter((entry) => entry.menu_item_id !== null)
-            .map((entry) => ({
-                meal_date: entry.meal_date,
-                menu_item_id: entry.menu_item_id as number,
-            }));
+    function pinList(entries: PlannerPreview['entries']): PlannerPin[] {
+        return entries.map((entry) => ({
+            meal_date: entry.meal_date,
+            menu_item_id: entry.menu_item_id,
+            kind: entry.kind,
+        }));
     }
 
     function generate() {
@@ -355,11 +383,39 @@ export default function Planner({
             return;
         }
 
+        const current = preview.entries.find(
+            (entry) => entry.meal_date === mealDate,
+        );
+
         const pins = pinList(
             preview.entries.filter((entry) => entry.meal_date !== mealDate),
         );
 
-        void requestPreview(pins);
+        void requestPreview(pins, {
+            avoid:
+                current === undefined
+                    ? []
+                    : current.kind === 'leftovers'
+                      ? [
+                            {
+                                meal_date: mealDate,
+                                menu_item_id: null,
+                                kind: 'leftovers' as const,
+                            },
+                        ]
+                      : [
+                            {
+                                meal_date: mealDate,
+                                menu_item_id: current.menu_item_id,
+                                kind: 'home' as const,
+                            },
+                        ],
+            reroll: {
+                meal_date: mealDate,
+                previous_menu_item_id: current?.menu_item_id ?? null,
+                previous_kind: current?.kind ?? 'home',
+            },
+        });
     }
 
     function relaxRepeatWindow() {
@@ -418,6 +474,7 @@ export default function Planner({
         setPreview(null);
         setLocked({});
         setGeneratorError(null);
+        setRerollNotice(null);
     }
 
     return (
@@ -626,6 +683,7 @@ export default function Planner({
                     preview={preview}
                     locked={locked}
                     busy={generating || saving}
+                    rerollNotice={rerollNotice}
                     onToggleLock={toggleLock}
                     onReroll={reroll}
                     onCommit={commitPreview}

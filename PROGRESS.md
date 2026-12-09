@@ -60,7 +60,7 @@
 ### Tests and checks
 
 - New `tests/Feature/PlannerTest` (30 tests) covering: preview writes nothing, determinism for a fixed seed, repeat-window boundary (`>=`) and zero-window behaviour, category/meal-type/archive filtering, idea and tag exclusions, explained gaps, pinned entries, preserved protected slots, replace-unlocked behaviour, optimizer of leftover nights, commit success, stale version, completed-meal protection, exclusions added post-preview, repeat-window violation post-preview, cross-Kitchen isolation, version-protected preferences and shared exclusion version, member permissions, and page props.
-- `php artisan test`: **130 tests, 1019 assertions passing** (was 100 tests / 877 assertions at the end of Phase 3). `./vendor/bin/pint --test` is clean.
+- `php artisan test`: **134 tests, 1042 assertions passing** (was 100 tests / 877 assertions at the end of Phase 3). `./vendor/bin/pint --test` is clean.
 - `npm run typecheck` and `npm run build`: passing.
 - `php artisan migrate:fresh --seed` verified against a scratch SQLite database.
 - Real-HTTP smoke test against a throwaway SQLite database: a preview without `X-XSRF-TOKEN` is rejected with 419; with the header it returns 200 and writes nothing; commit then writes the seven proposed slots with correct dish snapshots and a dish-less leftover night; `/planner`, `/kitchen`, `/today`, `/menu` and `/history` all return 200.
@@ -206,6 +206,16 @@
 - Manual smoke check of `/login`, `/register`, `/forgot-password`, invitation page, authenticated redirects and branded 404.
 
 ## Defect fixes
+
+### "Nah, something else" (reroll) returned the same idea
+
+- **Symptom:** On `/planner`, clicking **Nah, something else** on a proposed day sent a request and returned a full week, but the chosen day came back with the same idea. No console error.
+- **Root cause:** Reroll only sent a fresh seed. A seed only moves the bounded jitter (0–12 points), while recency alone is worth up to 60, so the incumbent idea won again almost every time. Nothing in the payload told the server *which* idea was being rejected. The response genuinely was "the same list for the week" — every other day was pinned by design.
+- **Fix (server):** `POST /planner/preview` accepts an `avoid` list of `{meal_date, menu_item_id}` entries. The named idea is scored with a −5000 penalty for that date only, so any other eligible idea wins, while a Menu with no alternative still fills the slot instead of creating a hole. Pins still win over avoid. `avoid` is also validated (`PreviewPlanRequest`).
+- **Fix (client):** `reroll()` sends the day's current idea as `avoid` and pins the rest of the week, which is what was already intended.
+- **Honest feedback:** when the day genuinely cannot change, the panel now says so ("Nothing else fits Thursday right now, so it is still Chilli") and suggests adding an idea, locking it, or widening the repeat window — instead of appearing broken.
+- **Related defect found and fixed:** a leftover night has no `menu_item_id`, and the old `pinList()` filtered those out, so leftover nights could not be pinned at all and a locked leftover night was not honoured. Pins now carry `kind`, so leftover nights are pinned and preserved. Rerolling a leftover night now means "give me a real meal here" (it avoids a leftover night for that date) rather than a silent no-op.
+- **Verification:** four new tests — replacing the shown idea, keeping the only eligible idea instead of emptying the day, turning a rerolled leftover night into a real meal, and reproducing a fully pinned week (including its leftover night) exactly. `php artisan test` is 134 tests / 1042 assertions passing; `npm run typecheck`, `npm run build` and `./vendor/bin/pint --test` are clean.
 
 ### Planner "Schedule" did nothing (no request, no console error)
 

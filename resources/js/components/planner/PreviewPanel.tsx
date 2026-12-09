@@ -30,6 +30,7 @@ export function PreviewPanel({
     preview,
     locked,
     busy,
+    rerollNotice,
     onToggleLock,
     onReroll,
     onCommit,
@@ -39,6 +40,7 @@ export function PreviewPanel({
     preview: PlannerPreview;
     locked: Record<string, boolean>;
     busy: boolean;
+    rerollNotice: { meal_date: string; name: string | null } | null;
     onToggleLock: (mealDate: string) => void;
     onReroll: (mealDate: string) => void;
     onCommit: () => void;
@@ -77,6 +79,19 @@ export function PreviewPanel({
                     {preview.summary.filled} of {preview.summary.slots} filled
                 </Badge>
             </div>
+
+            {rerollNotice ? (
+                <Alert tone="info" className="mt-4" live>
+                    Nothing else fits {formatDay(rerollNotice.meal_date)} right
+                    now, so it is still{' '}
+                    <strong className="font-semibold">
+                        {rerollNotice.name ?? 'a leftover night'}
+                    </strong>
+                    . Everything else on the Menu is blocked by your repeat
+                    window or your exclusions. Add another idea, lock it and
+                    move on, or widen the repeat window.
+                </Alert>
+            ) : null}
 
             {preview.entries.length > 0 ? (
                 <ul className="mt-4 divide-y divide-linen">

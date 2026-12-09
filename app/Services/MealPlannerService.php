@@ -107,7 +107,22 @@ class MealPlannerService
         );
 
         $pinned = $this->pinnedEntries($input['pinned'] ?? [], $targets, $eligible);
-        $leftovers = $this->leftoverSlots($targets, $pinned, (bool) ($input['include_leftovers'] ?? false));
+        $pinnedLeftovers = $this->pinnedLeftoverDates($input['pinned'] ?? [], $targets, $pinned);
+
+        // Rerolling one day means "not this idea, please". The avoided idea is
+        // penalised rather than removed, so a Menu with no alternative still
+        // produces a plan instead of an empty slot. Rerolling a leftover night
+        // asks for a real meal there instead.
+        $avoid = $this->avoidedIdeas($input['avoid'] ?? []);
+        $avoidLeftovers = $this->avoidedLeftoverDates($input['avoid'] ?? []);
+
+        $leftovers = $this->leftoverSlots(
+            $targets,
+            $pinned,
+            $pinnedLeftovers,
+            $avoidLeftovers,
+            (bool) ($input['include_leftovers'] ?? false),
+        );
 
         $entries = [];
         $gaps = [];
@@ -149,6 +164,7 @@ class MealPlannerService
                 $preferFavorites,
                 $preferQuick,
                 $preferVariety,
+                $avoid[$date] ?? null,
             );
 
             if ($item === null) {
@@ -717,30 +733,145 @@ class MealPlannerService
     }
 
     /**
+     * A pinned leftover night has no menu idea, so it cannot travel through
+     * pinnedEntries(). It is honoured separately so that pinning a whole week
+     * keeps its leftover night exactly where the user left it.
+     *
+     * @param  array<int, mixed>  $pins
+     * @param  array<string, true>  $targets
+     * @param  array<string, MenuItem>  $pinnedHomeMeals
+     * @return array<string, true>
+     */
+    private function pinnedLeftoverDates(array $pins, array $targets, array $pinnedHomeMeals): array
+    {
+        $dates = [];
+
+        foreach ($pins as $pin) {
+            if (! is_array($pin)) {
+                continue;
+            }
+
+            if ((string) ($pin['kind'] ?? '') !== MealPlanKind::Leftovers->value) {
+                continue;
+            }
+
+            $date = (string) ($pin['meal_date'] ?? '');
+
+            if (! isset($targets[$date]) || isset($pinnedHomeMeals[$date])) {
+                continue;
+            }
+
+            $dates[$date] = true;
+        }
+
+        return $dates;
+    }
+
+    /**
+     * Reroll support: date => the idea the user just rejected for that date.
+     * Only entries that name an idea are considered; a pin always wins.
+     *
+     * @param  array<int, mixed>  $avoid
+     * @return array<string, int>
+     */
+    private function avoidedIdeas(array $avoid): array
+    {
+        $byDate = [];
+
+        foreach ($avoid as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $date = (string) ($entry['meal_date'] ?? '');
+            $menuItemId = (int) ($entry['menu_item_id'] ?? 0);
+
+            if ($date === '' || $menuItemId <= 0) {
+                continue;
+            }
+
+            $byDate[$date] = $menuItemId;
+        }
+
+        return $byDate;
+    }
+
+    /**
+     * Dates where the user rejected a leftover night and wants an actual meal.
+     *
+     * @param  array<int, mixed>  $avoid
+     * @return array<string, true>
+     */
+    private function avoidedLeftoverDates(array $avoid): array
+    {
+        $dates = [];
+
+        foreach ($avoid as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $date = (string) ($entry['meal_date'] ?? '');
+
+            if ($date === '' || (string) ($entry['kind'] ?? '') !== MealPlanKind::Leftovers->value) {
+                continue;
+            }
+
+            // A date that also names an idea is a home-meal reroll, not this.
+            if ((int) ($entry['menu_item_id'] ?? 0) > 0) {
+                continue;
+            }
+
+            $dates[$date] = true;
+        }
+
+        return $dates;
+    }
+
+    /**
      * One leftover night per calendar week, and only for a slot that is free.
      * No assumption is made about food actually being left over.
      *
      * @param  array<string, true>  $targets
-     * @param  array<string, MenuItem>  $pinned
+     * @param  array<string, MenuItem>  $pinnedHomeMeals
+     * @param  array<string, true>  $pinnedLeftovers
+     * @param  array<string, true>  $avoidLeftovers
      * @return array<string, true>
      */
-    private function leftoverSlots(array $targets, array $pinned, bool $include): array
-    {
+    private function leftoverSlots(
+        array $targets,
+        array $pinnedHomeMeals,
+        array $pinnedLeftovers,
+        array $avoidLeftovers,
+        bool $include,
+    ): array {
         if (! $include) {
             return [];
+        }
+
+        // A pinned leftover night already claims its week.
+        $weeksWithLeftovers = [];
+
+        foreach (array_keys($pinnedLeftovers) as $date) {
+            $weeksWithLeftovers[Carbon::parse($date)->format('oW')] = true;
         }
 
         $byWeek = [];
 
         foreach (array_keys($targets) as $date) {
-            if (isset($pinned[$date])) {
+            $week = Carbon::parse($date)->format('oW');
+
+            if (isset($pinnedHomeMeals[$date])
+                || isset($pinnedLeftovers[$date])
+                || isset($avoidLeftovers[$date])
+                || isset($weeksWithLeftovers[$week])) {
                 continue;
             }
 
-            $byWeek[Carbon::parse($date)->format('oW')][] = $date;
+            $byWeek[$week][] = $date;
         }
 
-        $leftovers = [];
+        $leftovers = $pinnedLeftovers;
 
         foreach ($byWeek as $weekDates) {
             $chosen = end($weekDates);
@@ -772,6 +903,7 @@ class MealPlannerService
         bool $preferFavorites,
         bool $preferQuick,
         bool $preferVariety,
+        ?int $avoidMenuItemId = null,
     ): ?MenuItem {
         $scored = [];
         $weekday = Carbon::parse($date)->isWeekday();
@@ -813,6 +945,13 @@ class MealPlannerService
             // an outright block when the Menu is genuinely thin.
             if (($chosenCount[$menuItemId] ?? 0) > 0) {
                 $score -= 1000.0;
+            }
+
+            // Reroll: the previous idea for this day loses to anything else
+            // that is eligible, but still fills the slot if it is the only
+            // candidate. No slot is ever emptied for the sake of variety.
+            if ($avoidMenuItemId !== null && $menuItemId === $avoidMenuItemId) {
+                $score -= 5000.0;
             }
 
             $score += $this->boundedRandomness($seed, $date, $menuItemId);
