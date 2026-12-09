@@ -5,7 +5,7 @@
 ## Current project state
 
 - **Phase:** Phase 4 — Planner: "Dinner. Figured out." is complete (deterministic generation, read-only preview, transactional commit, locks/reroll, planning preferences and exclusions). **All four MVP phases are now implemented and deployed.**
-- **Next milestone:** MVP hardening — deployability review, manual responsive/accessibility pass, and the open operational items below (production email transport is the main one).
+- **Next milestone:** MVP hardening — deployability review and a manual responsive/accessibility pass. All operational items are now closed: deployment (Forge) and transactional email (Resend) are both configured and verified in production.
 - **Planner Schedule button:** Fixed (see "Defect fixes" below). The previous entry claiming a `useForm()` rewrite had fixed this was incorrect — that change made the form unreachable. The reroll ("Nah, something else") defect is also fixed.
 - **Stack:** Laravel 13.46 / PHP 8.4, Inertia.js 3 + React 19 + TypeScript, Tailwind CSS 4, MySQL 8.4, Laravel Fortify.
 - **Git state:** Everything through Phase 4 and both Planner defect fixes is committed; the working tree is clean. HEAD is `99e7c89` ("Nah, something else" returned the same idea), on top of `8563698` (Phase 4) and `e3b380e` (Planner Schedule fix).
@@ -261,36 +261,39 @@ No queue worker is required. `QUEUE_CONNECTION=database` is present in
 synchronously from `InvitationController`. The `jobs`/`failed_jobs` tables are
 unused but harmless.
 
-## Email transport (open item)
+## Email transport (configured)
 
-The application has exactly one outgoing mail: the household invitation. Local
-development uses `MAIL_MAILER=log`, so nothing leaves the machine and invitations
+The application has exactly two outgoing mails: household invitations
+(`app/Mail/HouseholdInvitationMail.php`) and Fortify's password reset. Local
+development uses `MAIL_MAILER=log`, so nothing leaves the machine and messages
 must be read from `storage/logs/laravel.log`.
 
-No provider is configured in production, so mail falls back to the `log` default
-in `config/mail.php` and **invitations are not delivered**. This is the main open
-operational item.
+Production uses **Resend** via the framework's native `resend` transport
+(`MAIL_MAILER=resend`, `RESEND_API_KEY` set in the Forge environment panel, and
+`config/services.php`'s existing `resend.key` entry pointing at that variable).
+`resend/resend-php` is already a direct dependency in `composer.json`, so no
+additional package was needed.
 
-The framework supports `smtp`, `resend`, `postmark`, `ses`, `ses-v2`, `mailgun`,
-`sendmail`, `log`, `array`, `failover` and `roundrobin` in `config/mail.php`.
-Only `smtp` works with no additional Composer package; the vendor-specific
-transports require their vendor SDK (for example `resend` needs
-`resend/resend-php`). Plain SMTP is therefore the preferred approach: it keeps
-the dependency list clean and lets the provider be changed by editing environment
-variables alone.
+**Verified in production:** a password reset requested from the live site was
+delivered, which exercises the transport, the verified sending domain, the SPF
+and DKIM records, and `MAIL_FROM_ADDRESS` in one go. Household invitations use
+the same transport and mailable path, so they are covered by the same setup.
 
-Recommended provider: **Resend** (free tier 3,000 emails/month, 100/day, SMTP
-relay included). The application's volume is a handful of invitation emails per
-week, so the free tier is ample. **Brevo** (free tier 300/day, SMTP relay
-included) is the strongest alternative. Both are configured purely through the
-`MAIL_*` environment variables documented in `README.md`; no application code
-changes are involved.
+Notes for future work:
 
-Whatever provider is chosen, sending requires a **verified domain**: a real
-`MAIL_FROM_ADDRESS` on a domain whose SPF and DKIM records the provider supplies
-(typically on a subdomain such as `mail.` or `notifications.` so existing mail
-records are untouched). `hello@dinnerdammit.test` will not deliver. Provider API
-keys are secrets and belong in the Forge environment panel only.
+- **`MAIL_FROM_ADDRESS` must stay on the domain verified in Resend.** The
+  `hello@dinnerdammit.test` value in `.env.example` is a local placeholder and
+  will not deliver.
+- **Changing any `MAIL_*` value in Forge requires `php artisan optimize` or a
+  redeploy**, because production configuration is cached.
+- **The free tier is far larger than the need.** Resend's free plan covers 3,000
+  emails/month and 100/day, against a handful of invitations per week. If volume
+  ever exceeds that, the decision and its alternatives are recorded in
+  `DECISIONS.md` §17.
+- The SMTP variables (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`,
+  `MAIL_PASSWORD`, `MAIL_SCHEME`) are inert while `MAIL_MAILER=resend`. They
+  remain in `.env.example` because switching to any SMTP provider requires only
+  those variables, no code change.
 
 ## Local database migration
 
@@ -307,20 +310,19 @@ keys are secrets and belong in the Forge environment panel only.
 - Account deletion is not part of the MVP deliverables. If it is added later, the owner guard from `MVP.md`/`DECISIONS.md` must be enforced (owners may not delete their account while owning a household).
 - Email verification is required only for invitation acceptance, matching `MVP.md`. Other app routes do not currently use the `verified` middleware.
 - Dark mode is deferred; the token structure supports adding it later.
-- Production email transport is configured but no provider is connected yet: production sends with the `log` mailer, so household invitations are not delivered. See "Email transport (open item)" above.
+- Production transactional email is live: Resend via the native `resend` transport, verified by a delivered password reset. See "Email transport (configured)" above.
 - Frontend verification is TypeScript/build plus server-rendered Inertia tests; no browser automation suite is configured yet. Responsive checks are manual. This gap is why the Planner submit-button defect reached a "fixed" status in this file without actually being fixed — client-side interaction bugs are currently only catchable by hand. Note also that `php artisan serve` does not forward exported shell environment variables to its PHP child on this machine (it only passes `$_ENV` keys, which are empty here), so local database/environment overrides for a manual server need an env file (`APP_ENV=<name>` plus `.env.<name>`) or a directly launched `php -S`.
 - The specified `border` token (#9B9589) does not reach the 3:1 WCAG non-text contrast requirement against the cream/surface backgrounds. Essential control outlines therefore use a slightly darker derived token `control` (#8A8478); decorative borders still use `border`. Recorded in `DECISIONS.md`.
 
 ## Outstanding decisions / open items
 
-- **Email provider not yet connected.** Deployment itself is done (Forge, auto-deploy on push to `main`). Resend is the recommended provider — see "Email transport (open item)" above — but no provider account has been created and no API key exists.
+- **No blocking operational items.** Deployment (Laravel Forge, auto-deploy on push to `main`) and transactional email (Resend, native transport) are both done and verified in production.
 - Dark mode deferred; light mode is the only required MVP appearance.
-- Final visual branding remains open per MVP. Hosting and deployment are resolved (Laravel Forge).
+- Final visual branding remains open per MVP.
 
 ## Next actionable task
 
-- **Connect a transactional email provider** (Resend, via SMTP), verify the sending domain's SPF/DKIM records, set the `MAIL_*` variables in the Forge environment panel, redeploy so the cached config is rebuilt, and send a real invitation to confirm delivery. Details and the variable list are in "Email transport (open item)" above and in `README.md`.
-- Then: MVP hardening pass — deployability review, a manual responsive and keyboard/accessibility walkthrough of Planner and Kitchen, and the remaining open items above.
+- **MVP hardening pass:** a deployability review, and a manual responsive and keyboard/accessibility walkthrough of the Planner, Kitchen, Menu and History screens.
 - Consider a first-run check that the planning preference row exists for Kitchens created outside `HouseholdService` (`PlanningSettingsService::preferences()` already self-heals by creating defaults).
 - Note that client-side interaction defects cannot be caught by the current suite. The last two Planner bugs both shipped green; the browser automation gap remains open by design.
 

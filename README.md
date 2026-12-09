@@ -64,25 +64,33 @@ IANA identifiers, and stored per household. Timestamps remain UTC.
 ### Mail
 
 Local development uses the `log` mailer, so invitation emails are written to
-`storage/logs/laravel.log` and never leave the machine. Production requires a
-real transport.
+`storage/logs/laravel.log` and never leave the machine. Production uses
+**Resend** through the native `resend` transport: a real password-reset email
+delivered from the live site confirms the transport, the domain and the sender
+address all work.
 
 | Variable | Local default | Purpose |
 |---|---|---|
-| `MAIL_MAILER` | `log` | Transport (`smtp`, `resend`, `postmark`, `ses`, `mailgun`, `log`) |
-| `MAIL_HOST` / `MAIL_PORT` | `127.0.0.1` / `2525` | SMTP endpoint when `MAIL_MAILER=smtp` |
-| `MAIL_USERNAME` / `MAIL_PASSWORD` | `null` | SMTP credentials (the API key for most providers) |
-| `MAIL_SCHEME` | `null` | `smtp` or `smtps`; `null` lets the port decide |
-| `MAIL_FROM_ADDRESS` | `hello@dinnerdammit.test` | Envelope sender; **must be a verified domain in production** |
+| `MAIL_MAILER` | `log` | Transport: `log` locally, `resend` in production |
+| `RESEND_API_KEY` | empty | Resend API key; read by `config/services.php` for the `resend` transport |
+| `MAIL_FROM_ADDRESS` | `hello@dinnerdammit.test` | Envelope sender; **must be on the domain verified in Resend** |
 | `MAIL_FROM_NAME` | `${APP_NAME}` | Display name on outgoing mail |
+
+`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_SCHEME` are
+only used by the `smtp` transport and are ignored with `MAIL_MAILER=resend`.
+
+`resend/resend-php` is a direct dependency in `composer.json`, so the native
+transport works without any additional install. Vendor transports for other
+providers would each need their SDK added.
 
 The only outgoing mail in the MVP is the household invitation
 (`app/Mail/HouseholdInvitationMail.php`), which is sent synchronously — it does
-not implement `ShouldQueue`, so no queue worker is required for mail. The
-remaining `queued`/`failed_jobs` tables are unused but harmless.
+not implement `ShouldQueue`, so no queue worker is required for mail. Password
+resets are sent by Fortify through the same transport. The `jobs`/`failed_jobs`
+tables are unused but harmless.
 
-Credentials belong in the environment only. Never commit them, and never write
-them into documentation.
+Credentials belong in the environment only — the Forge environment panel in
+production. Never commit them, and never write them into documentation.
 
 ## Deployment
 

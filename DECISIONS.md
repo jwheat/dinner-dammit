@@ -62,7 +62,7 @@ Status: resolved during planning review. These decisions consolidate the product
 
 ## 10. Operational decisions
 
-- Email: Laravel Mail with environment-based transport configuration; local testing via Mailpit or log mailer; no coupling of application logic to a specific provider. See §17 for the transport approach and the provider recommendation.
+- Email: Laravel Mail with environment-based transport configuration; local testing via Mailpit or log mailer; no coupling of application logic to a specific provider. See §17 for the chosen provider and transport.
 - Deployment: Laravel Forge, auto-deploying every push to `main`. See §17.
 - Starter menu: optional curated collection of approximately 40–60 common meal ideas during onboarding; stored in maintainable static JSON; users select individual items or groups to copy into their household Menu; imported items become ordinary household-owned menu items; respect known household dietary exclusions when suggesting starters; do not claim names/tags alone guarantee allergen safety; users may skip onboarding entirely; no public sharing, community or recipe management support.
 - Dark mode: light mode is the only required MVP appearance; centralized design tokens retained for future support; no dark mode toggle during MVP.
@@ -70,7 +70,7 @@ Status: resolved during planning review. These decisions consolidate the product
 
 ## 11. Open items
 
-- Transactional email provider not yet connected (see §17). Everything else has been approved; see the phased implementation plan for completed phases.
+- No blocking open items. Deployment and transactional email are resolved (§17); see the phased implementation plan for completed phases.
 
 ## 12. Phase 1 implementation decisions
 
@@ -156,7 +156,8 @@ These are implementation-level decisions made while building Phase 4 within the 
 
 ### Email
 
-- **Transport: plain SMTP.** `config/mail.php` supports `smtp`, `resend`, `postmark`, `ses`, `mailgun` and others, but every vendor-specific transport needs that vendor's SDK installed via Composer. SMTP requires nothing beyond the framework, keeps the dependency list clean, and lets the provider be swapped by editing environment variables alone. Given that the application sends one class of email at very low volume, a vendor SDK would be an unnecessary dependency.
-- **Recommended provider: Resend.** Free tier is 3,000 emails/month and 100/day with an SMTP relay included, roughly two orders of magnitude above this application's needs (invitations only). The paid tier is $20/month if volume ever changes. **Brevo** is the accepted alternative: free tier 300/day with SMTP, better suited if marketing or bulk email is ever added. Both were chosen for having a genuinely free tier rather than a time-limited trial, since a meal planner's invitation volume should never generate a bill.
-- **A verified domain is required.** `MAIL_FROM_ADDRESS` must be a real address on a domain with the provider's SPF and DKIM records configured — normally on a subdomain such as `mail.` or `notifications.` so existing mail records are undisturbed. The `.test` default is a placeholder and will not deliver. This is a prerequisite for the provider choice to matter at all.
-- **Only one mailable exists.** `HouseholdInvitationMail` is sent synchronously from `InvitationController`. Invitation delivery is therefore the entire scope of the email decision, and it is also the reason the "email verification" flow is limited to invitation acceptance.
+- **Provider: Resend.** Free tier covers 3,000 emails/month and 100/day, roughly two orders of magnitude above this application's needs (invitations and password resets only). **Brevo** (free tier 300/day) was the runner-up and remains the natural choice if marketing or bulk email is ever added. Amazon SES is cheaper per message at volume but requires IAM and a sandbox exit for no benefit at this scale; Postmark has no free tier.
+- **Transport: the native `resend` transport.** `MAIL_MAILER=resend` with `RESEND_API_KEY`, read through the `resend.key` entry in `config/services.php`. `resend/resend-php` is already a direct dependency in `composer.json` (it ships with the Laravel skeleton), so the dedicated transport was available with no added package. This was preferred over SMTP because it avoids a per-send SMTP handshake and produces clearer API-level errors. SMTP remains a zero-code fallback: the `MAIL_HOST`/`MAIL_PORT`/`MAIL_USERNAME`/`MAIL_PASSWORD`/`MAIL_SCHEME` variables stay in `.env.example` precisely so that switching providers requires no code change. The other vendor transports (`postmark`, `ses`, `mailgun`) would each require their SDK to be installed and are not used.
+- **A verified domain is mandatory.** `MAIL_FROM_ADDRESS` must be on the domain verified in Resend, with its SPF and DKIM records published. The `hello@dinnerdammit.test` value in `.env.example` is a local placeholder and will not deliver. Verification is a prerequisite for the transport choice to matter at all.
+- **Verified by a real password reset.** A reset requested from the live site was delivered, which exercises the transport, the verified domain, the DNS authentication records and the sender address together. Invitations use the same path. This is recorded because "configured" and "working" are different states, and only the second one is worth documenting as done.
+- **Mail is synchronous.** `HouseholdInvitationMail` does not implement `ShouldQueue`, so injecting an invitation into a request blocks on the provider call for a moment and requires no queue worker. This is acceptable at current volume and is the reason `QUEUE_CONNECTION=database` remains set but unused.
