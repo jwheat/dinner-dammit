@@ -4,12 +4,66 @@
 
 ## Current project state
 
-- **Phase:** Phase 3 — Calendar & History ("Know what you ate") is complete (backend, Planner and History screens shipped; automatic generation remains Phase 4).
-- **Next milestone:** Phase 4 — Planner: "Dinner. Figured out."
+- **Phase:** Phase 4 — Planner: "Dinner. Figured out." is complete (deterministic generation, read-only preview, transactional commit, locks/reroll, planning preferences and exclusions). **All four MVP phases are now implemented.**
+- **Next milestone:** MVP hardening — deployability review, manual responsive/accessibility pass, and the open operational items below.
 - **Planner Schedule button:** Fixed (see "Defect fixes" below). The previous entry claiming a `useForm()` rewrite had fixed this was incorrect — that change made the form unreachable.
 - **Stack:** Laravel 13.46 / PHP 8.4, Inertia.js 3 + React 19 + TypeScript, Tailwind CSS 4, MySQL 8.4, Laravel Fortify.
-- **Git state:** Phase 1 and Phase 2 are committed as milestone commits (see `git log`). Phase 3 changes plus the Planner submit-button fix are currently uncommitted on top.
-- **Database:** Local MySQL database `dinner_dammit`; tests run on SQLite `:memory:` via `phpunit.xml`.
+- **Git state:** Phase 1, Phase 2 and the Planner submit-button fix are committed. Phase 3 and Phase 4 changes are currently uncommitted on top of `e3b380e`.
+- **Database:** Local MySQL database `dinner_dammit`; tests run on SQLite `:memory:` via `phpunit.xml`. **Two Phase 4 migrations are still pending on the local MySQL database** (see "Local database migration required" below).
+
+## Phase 4 — completed ("Dinner. Figured out.")
+
+### Schema and domain
+
+- Migration `household_preferences` (primary key `household_id`, `version`, default duration, repeat window, four preference flags, leftovers flag) with a backfill for existing Kitchens.
+- Migration `household_excluded_menu_items` and `household_excluded_tags` (unique household + idea/tag, cascade on delete).
+- `HouseholdPreference` model + factory; `Household` gained `preferences()`, `excludedMenuItems()`, `excludedTags()`.
+- `HouseholdService::create` now writes the preference row inside the same transaction, so the aggregate always exists.
+- Per `DECISIONS.md` §8, the preference row is the single version-protected aggregate; exclusion rows are children and bump the parent version rather than carrying their own.
+
+### Generation engine (`MealPlannerService`)
+
+- **Candidates:** active household Menu ideas in category `main` or `complete` assigned to the selected meal type. Archived ideas, other meal types and other Kitchens are never considered.
+- **Exclusions** (ideas and tags) are removed before selection and are never relaxed automatically.
+- **Repeat window:** applied with `>=` semantics — an idea is eligible when the absolute day gap to every existing occurrence is at least `repeat_days`; `0` disables avoidance. Occurrences are read from plans just outside the range too (padded lookup), so the window is respected at range edges. `skipped` plans and `no_meal` slots do not count as occurrences. Last-eaten dates are merged in so history constrains generation.
+- **Ranking:** recency (up to 60 points, unseen ideas highest), favorite bonus (25), quick-weekday bonus (20 for ≤30 minutes), tag-overlap variety penalty (up to −30 across the last two picks), a strong −1000 penalty for repeating an idea inside one preview (a soft block, so a thin Menu still produces plausible plans), plus seed-derived jitter of 0–12.
+- **Determinism:** scoring is stable and seeded by `crc32(seed|date|itemId) % 13`. The default seed derives from household + start date + days + meal type + repeat window, so the same request reproduces the same proposal. Reroll sends a fresh client seed.
+- **Protected slots:** eaten, skipped, locked, eating-out and no-meal entries are reported under `preserved` and never touched. Already-planned unlocked home meals are also preserved unless `replace_unlocked` is requested, in which case the proposal carries `replaces_meal_plan_id` + `replaces_version`.
+- **Gaps:** when a slot cannot be filled the response explains why (`no_candidates`, `all_excluded`, `repeat_window`) instead of quietly loosening a rule. A `relaxation` hint (ignore the repeat window for this run) is only offered when the repeat window is the actual cause.
+- **Leftovers:** at most one leftover night per ISO week, chosen only from free, unpinned slots, stored as `kind = leftovers` with no dishes — the generator never assumes food exists.
+- **Preview is strictly read-only:** no writes, no locks, no flashes.
+
+### Commit (`PlannerController::commit`)
+
+- Accepts the accepted preview and revalidates everything inside one transaction: meal type still enabled, dates inside the submitted range, no duplicate slots, ideas still exist and are unarchived, categories still `main`/`complete`, current exclusions, replacement version match, protected-entry checks, and the repeat window against both existing plans and the proposal itself.
+- Drift raises `PlannerConflictException` and writes nothing; a friendly message with a reload path is flashed. Simultaneous double commits are caught by the unique `(household, meal_date, meal_type)` constraint and translated to the same conflict.
+- Home meals are written with the idea's name/description snapshots; leftover nights are written with no dishes.
+
+### HTTP surface
+
+- `POST /planner/preview` (`planner.preview`) returns JSON — the proposal stays ephemeral rather than being flashed or stored.
+- `POST /planner/commit` (`planner.commit`) uses Inertia so flash and validation errors flow normally.
+- `PATCH /kitchen/planning` (`kitchen.planning.update`) and `PATCH /kitchen/planning/exclusions` (`kitchen.planning.exclusions.update`) save the version-protected aggregate.
+- `HouseholdPolicy::updatePlanning` allows any member (MVP §1: members edit shared menu and plans); Kitchen identity, invitations and member management stay owner-only.
+- `PlanningSettingsService` owns defaults, duration/repeat-window option lists and the atomic version-checked writes.
+
+### Screens
+
+- `/planner` gained a "Figure it out for me" generator (start date, duration, meal type, repeat window, preference toggles, leftovers, replace-unlocked), a proposal panel with per-day lock/unlock, per-day reroll, gap explanations, a repeat-window relaxation action, and save/cancel.
+- Locks are temporary client state (no database column). Locked entries are sent back as pins on regeneration, still participate in repeat-window and variety maths, and disable that day's reroll.
+- `/kitchen` gained a **Planning** card (duration, repeat window, preference toggles) and an **Excluded from suggestions** card (ideas and tags), both shared by all members and both version-protected with a reload prompt on stale writes.
+
+### Defect fixed during Phase 4
+
+- `CreateMealPlanRequest` had required dishes for every kind. It now requires at least one dish for `home`, prohibits dishes for `no_meal`, and treats them as optional for `leftovers` and `eating_out`, per `MVP.md` §3.
+
+### Tests and checks
+
+- New `tests/Feature/PlannerTest` (30 tests) covering: preview writes nothing, determinism for a fixed seed, repeat-window boundary (`>=`) and zero-window behaviour, category/meal-type/archive filtering, idea and tag exclusions, explained gaps, pinned entries, preserved protected slots, replace-unlocked behaviour, optimizer of leftover nights, commit success, stale version, completed-meal protection, exclusions added post-preview, repeat-window violation post-preview, cross-Kitchen isolation, version-protected preferences and shared exclusion version, member permissions, and page props.
+- `php artisan test`: **130 tests, 1019 assertions passing** (was 100 tests / 877 assertions at the end of Phase 3). `./vendor/bin/pint --test` is clean.
+- `npm run typecheck` and `npm run build`: passing.
+- `php artisan migrate:fresh --seed` verified against a scratch SQLite database.
+- Real-HTTP smoke test against a throwaway SQLite database: a preview without `X-XSRF-TOKEN` is rejected with 419; with the header it returns 200 and writes nothing; commit then writes the seven proposed slots with correct dish snapshots and a dish-less leftover night; `/planner`, `/kitchen`, `/today`, `/menu` and `/history` all return 200.
 
 ## Phase 3 — completed ("The Calendar and the History")
 
@@ -167,15 +221,23 @@
 - **Verification:** `npm run typecheck` and `npm run build` pass; `php artisan test` remains 100 tests / 877 assertions passing. The bug was client-side only and no browser automation suite exists, so confirmation is by source inspection plus build — see the note below.
 - **Related pattern check:** `Menu/Starters.tsx` and `components/menu/MenuItemFormDialog.tsx` also render submit buttons outside their `<form>`, but both correctly associate them with the `form` attribute, so they are unaffected.
 
+## Local database migration required
+
+- The Phase 4 migrations (`2026_12_09_130001_create_household_preferences_table`, `2026_12_09_130002_create_household_planner_exclusions_tables`) are still **Pending** on the local MySQL database `dinner_dammit`. They are additive (three new tables plus a preference backfill for existing households), but until `php artisan migrate` runs, `/planner` and `/kitchen` return 500 against that database because the preference row cannot be read.
+- The full test suite and the HTTP smoke test both pass on a fresh database, so the code is not at fault — this is purely local schema state.
+
 ## Known limitations and notes
 
-- Automatic meal-planner generation remains Phase 4; the Planner screen is manual-planning complete.
-- Menu "last eaten" ordering and the never-eaten display are now fed by the Phase 3 history derivation and are live; the fallback copy remains only until real history exists.
+- Automatic generation schedules one main/complete idea per slot; sides, desserts and accompaniments are not assembled, which matches the MVP's "reduce decision fatigue" scope.
+- Generation deliberately does not relax exclusions or locks. A thin Menu produces explained gaps rather than an invented meal.
+- Exclusions are household preferences, not medical allergy guarantees; the UI says so explicitly and the data model makes no dietary claims.
+- Menu "last eaten" ordering and the never-eaten display are fed by the Phase 3 history derivation and are live.
+
 - Account deletion is not part of the MVP deliverables. If it is added later, the owner guard from `MVP.md`/`DECISIONS.md` must be enforced (owners may not delete their account while owning a household).
 - Email verification is required only for invitation acceptance, matching `MVP.md`. Other app routes do not currently use the `verified` middleware.
 - Dark mode is deferred; the token structure supports adding it later.
 - Production email transport remains an open operational decision; local development uses the log mailer.
-- Frontend verification is TypeScript/build plus server-rendered Inertia tests; no browser automation suite is configured yet. Responsive checks are manual. This gap is why the Planner submit-button defect reached a "fixed" status in this file without actually being fixed — client-side interaction bugs are currently only catchable by hand.
+- Frontend verification is TypeScript/build plus server-rendered Inertia tests; no browser automation suite is configured yet. Responsive checks are manual. This gap is why the Planner submit-button defect reached a "fixed" status in this file without actually being fixed — client-side interaction bugs are currently only catchable by hand. Note also that `php artisan serve` does not forward exported shell environment variables to its PHP child on this machine (it only passes `$_ENV` keys, which are empty here), so local database/environment overrides for a manual server need an env file (`APP_ENV=<name>` plus `.env.<name>`) or a directly launched `php -S`.
 - The specified `border` token (#9B9589) does not reach the 3:1 WCAG non-text contrast requirement against the cream/surface backgrounds. Essential control outlines therefore use a slightly darker derived token `control` (#8A8478); decorative borders still use `border`. Recorded in `DECISIONS.md`.
 
 ## Outstanding decisions / open items
@@ -186,7 +248,9 @@
 
 ## Next actionable task
 
-- **Phase 4 — Planner: "Dinner. Figured out."** (`IMPLEMENTATION_PLAN.md`): deterministic automatic meal planning with weighted selection, repeat-window semantics, preview generation and commit, per-entry lock/reroll actions, preferences and exclusions.
+- **Run `php artisan migrate` on the local MySQL database** to create the Phase 4 tables (additive), then `php artisan migrate --seed` is not required — no Phase 4 seed data exists.
+- Then: MVP hardening pass — deployability review, a manual responsive and keyboard/accessibility walkthrough of Planner and Kitchen, and the open operational items below.
+- Consider a first-run check that the planning preference row exists for Kitchens created outside `HouseholdService` (`PlanningSettingsService::preferences()` already self-heals by creating defaults).
 
 ## Handoff notes
 

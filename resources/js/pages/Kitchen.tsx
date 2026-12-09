@@ -21,7 +21,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Dialog } from '@/components/ui/Dialog';
 import { Checkbox, Field, Select, TextInput } from '@/components/ui/Field';
 import { listTimezones, timezoneLabel } from '@/lib/timezones';
-import type { MealTypeValue, Option, SharedProps } from '@/types';
+import type { MealTypeValue, NumberOption, Option, SharedProps } from '@/types';
 
 interface Member {
     id: number;
@@ -38,6 +38,18 @@ interface PendingInvitation {
     expires_at: string;
 }
 
+interface PlanningSettings {
+    version: number;
+    default_duration: number;
+    repeat_days: number;
+    prefer_quick_weekdays: boolean;
+    prefer_variety: boolean;
+    prefer_favorites: boolean;
+    include_leftovers: boolean;
+    excluded_menu_item_ids: number[];
+    excluded_tag_ids: number[];
+}
+
 interface KitchenProps {
     household: {
         id: number;
@@ -52,6 +64,17 @@ interface KitchenProps {
     current_user_id: number;
     invitation_url: string | null;
     mealTypeOptions: Option[];
+    planning: PlanningSettings;
+    planningOptions: {
+        durations: NumberOption[];
+        repeatWindows: NumberOption[];
+    };
+    menuItemOptions: Array<{
+        id: number;
+        name: string;
+        category_label: string;
+    }>;
+    tagOptions: Array<{ id: number; name: string }>;
 }
 
 type ConfirmAction =
@@ -71,6 +94,10 @@ export default function Kitchen({
     can_manage,
     invitation_url: invitationUrl,
     mealTypeOptions,
+    planning,
+    planningOptions,
+    menuItemOptions,
+    tagOptions,
 }: KitchenProps) {
     const { households } = usePage<SharedProps>().props;
 
@@ -96,6 +123,22 @@ export default function Kitchen({
     });
 
     const inviteForm = useForm({ email: '' });
+
+    const planningForm = useForm({
+        default_duration: planning.default_duration,
+        repeat_days: planning.repeat_days,
+        prefer_quick_weekdays: planning.prefer_quick_weekdays,
+        prefer_variety: planning.prefer_variety,
+        prefer_favorites: planning.prefer_favorites,
+        include_leftovers: planning.include_leftovers,
+        version: planning.version,
+    });
+
+    const exclusionForm = useForm({
+        menu_item_ids: planning.excluded_menu_item_ids,
+        tag_ids: planning.excluded_tag_ids,
+        version: planning.version,
+    });
 
     const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(
         null,
@@ -157,6 +200,65 @@ export default function Kitchen({
             current.includes(value)
                 ? current.filter((mealType) => mealType !== value)
                 : [...current, value],
+        );
+    }
+
+    function savePlanningPreferences(event: FormEvent) {
+        event.preventDefault();
+
+        planningForm.patch('/kitchen/planning', {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                const updated = page.props.planning as
+                    | PlanningSettings
+                    | undefined;
+
+                if (updated) {
+                    planningForm.setData({
+                        default_duration: updated.default_duration,
+                        repeat_days: updated.repeat_days,
+                        prefer_quick_weekdays: updated.prefer_quick_weekdays,
+                        prefer_variety: updated.prefer_variety,
+                        prefer_favorites: updated.prefer_favorites,
+                        include_leftovers: updated.include_leftovers,
+                        version: updated.version,
+                    });
+                    exclusionForm.setData('version', updated.version);
+                }
+            },
+        });
+    }
+
+    function saveExclusions(event: FormEvent) {
+        event.preventDefault();
+
+        exclusionForm.patch('/kitchen/planning/exclusions', {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                const updated = page.props.planning as
+                    | PlanningSettings
+                    | undefined;
+
+                if (updated) {
+                    exclusionForm.setData({
+                        menu_item_ids: updated.excluded_menu_item_ids,
+                        tag_ids: updated.excluded_tag_ids,
+                        version: updated.version,
+                    });
+                    planningForm.setData('version', updated.version);
+                }
+            },
+        });
+    }
+
+    function toggleExcluded(collection: 'menu_item_ids' | 'tag_ids', id: number) {
+        const current = exclusionForm.data[collection];
+
+        exclusionForm.setData(
+            collection,
+            current.includes(id)
+                ? current.filter((value) => value !== id)
+                : [...current, id],
         );
     }
 
@@ -465,6 +567,249 @@ export default function Kitchen({
                                     ))}
                             </ul>
                         )}
+                    </Card>
+
+                    <Card>
+                        <div className="flex items-center justify-between gap-3">
+                            <CardTitle>Planning</CardTitle>
+                            {planningForm.errors.version ||
+                            exclusionForm.errors.version ? (
+                                <Badge tone="danger">Reload needed</Badge>
+                            ) : (
+                                <Badge tone="sage">Shared</Badge>
+                            )}
+                        </div>
+                        <CardDescription>
+                            Defaults for "Figure it out for me". Everyone in the
+                            Kitchen can change these, and any single run can
+                            override them.
+                        </CardDescription>
+
+                        <form
+                            onSubmit={savePlanningPreferences}
+                            className="mt-4 space-y-4"
+                            noValidate
+                        >
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <Field
+                                    id="planning-duration"
+                                    label="Default duration"
+                                    error={planningForm.errors.default_duration}
+                                >
+                                    <Select
+                                        id="planning-duration"
+                                        value={String(
+                                            planningForm.data.default_duration,
+                                        )}
+                                        onChange={(event) =>
+                                            planningForm.setData(
+                                                'default_duration',
+                                                Number(event.target.value),
+                                            )
+                                        }
+                                    >
+                                        {planningOptions.durations.map(
+                                            (option) => (
+                                                <option
+                                                    key={option.value}
+                                                    value={option.value}
+                                                >
+                                                    {option.label}
+                                                </option>
+                                            ),
+                                        )}
+                                    </Select>
+                                </Field>
+
+                                <Field
+                                    id="planning-repeat"
+                                    label="Repeat window"
+                                    error={planningForm.errors.repeat_days}
+                                    hint="The minimum gap between the same main course."
+                                >
+                                    <Select
+                                        id="planning-repeat"
+                                        value={String(
+                                            planningForm.data.repeat_days,
+                                        )}
+                                        onChange={(event) =>
+                                            planningForm.setData(
+                                                'repeat_days',
+                                                Number(event.target.value),
+                                            )
+                                        }
+                                    >
+                                        {planningOptions.repeatWindows.map(
+                                            (option) => (
+                                                <option
+                                                    key={option.value}
+                                                    value={option.value}
+                                                >
+                                                    {option.label}
+                                                </option>
+                                            ),
+                                        )}
+                                    </Select>
+                                </Field>
+                            </div>
+
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                <Checkbox
+                                    id="planning-quick"
+                                    label="Prefer quick meals on weekdays"
+                                    checked={
+                                        planningForm.data.prefer_quick_weekdays
+                                    }
+                                    onChange={() =>
+                                        planningForm.setData(
+                                            'prefer_quick_weekdays',
+                                            !planningForm.data
+                                                .prefer_quick_weekdays,
+                                        )
+                                    }
+                                />
+                                <Checkbox
+                                    id="planning-variety"
+                                    label="Prefer variety"
+                                    checked={planningForm.data.prefer_variety}
+                                    onChange={() =>
+                                        planningForm.setData(
+                                            'prefer_variety',
+                                            !planningForm.data.prefer_variety,
+                                        )
+                                    }
+                                />
+                                <Checkbox
+                                    id="planning-favorites"
+                                    label="Lean on favorites"
+                                    checked={planningForm.data.prefer_favorites}
+                                    onChange={() =>
+                                        planningForm.setData(
+                                            'prefer_favorites',
+                                            !planningForm.data.prefer_favorites,
+                                        )
+                                    }
+                                />
+                                <Checkbox
+                                    id="planning-leftovers"
+                                    label="Include a weekly leftover night"
+                                    checked={planningForm.data.include_leftovers}
+                                    onChange={() =>
+                                        planningForm.setData(
+                                            'include_leftovers',
+                                            !planningForm.data.include_leftovers,
+                                        )
+                                    }
+                                />
+                            </div>
+
+                            {planningForm.errors.version && (
+                                <Alert tone="error">
+                                    {planningForm.errors.version}
+                                </Alert>
+                            )}
+
+                            <Button
+                                type="submit"
+                                disabled={planningForm.processing}
+                            >
+                                {planningForm.processing
+                                    ? 'Saving…'
+                                    : 'Save planning defaults'}
+                            </Button>
+                        </form>
+                    </Card>
+
+                    <Card>
+                        <CardTitle>Excluded from suggestions</CardTitle>
+                        <CardDescription>
+                            Generation never suggests these. Exclusions are
+                            respected, never relaxed automatically. They are
+                            preferences, not allergy guarantees.
+                        </CardDescription>
+
+                        <form
+                            onSubmit={saveExclusions}
+                            className="mt-4 space-y-4"
+                            noValidate
+                        >
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div>
+                                    <p className="text-sm font-medium text-ink">
+                                        Ideas
+                                    </p>
+                                    {menuItemOptions.length === 0 ? (
+                                        <p className="mt-1 text-sm text-muted">
+                                            Nothing on the Menu yet.
+                                        </p>
+                                    ) : (
+                                        <div className="mt-2 max-h-56 space-y-2 overflow-y-auto pr-1">
+                                            {menuItemOptions.map((item) => (
+                                                <Checkbox
+                                                    key={item.id}
+                                                    id={`exclude-item-${item.id}`}
+                                                    label={`${item.name} (${item.category_label})`}
+                                                    checked={exclusionForm.data.menu_item_ids.includes(
+                                                        item.id,
+                                                    )}
+                                                    onChange={() =>
+                                                        toggleExcluded(
+                                                            'menu_item_ids',
+                                                            item.id,
+                                                        )
+                                                    }
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <p className="text-sm font-medium text-ink">
+                                        Tags
+                                    </p>
+                                    {tagOptions.length === 0 ? (
+                                        <p className="mt-1 text-sm text-muted">
+                                            No tags defined yet.
+                                        </p>
+                                    ) : (
+                                        <div className="mt-2 max-h-56 space-y-2 overflow-y-auto pr-1">
+                                            {tagOptions.map((tag) => (
+                                                <Checkbox
+                                                    key={tag.id}
+                                                    id={`exclude-tag-${tag.id}`}
+                                                    label={tag.name}
+                                                    checked={exclusionForm.data.tag_ids.includes(
+                                                        tag.id,
+                                                    )}
+                                                    onChange={() =>
+                                                        toggleExcluded(
+                                                            'tag_ids',
+                                                            tag.id,
+                                                        )
+                                                    }
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {exclusionForm.errors.version && (
+                                <Alert tone="error">
+                                    {exclusionForm.errors.version}
+                                </Alert>
+                            )}
+
+                            <Button
+                                type="submit"
+                                disabled={exclusionForm.processing}
+                            >
+                                {exclusionForm.processing
+                                    ? 'Saving…'
+                                    : 'Save exclusions'}
+                            </Button>
+                        </form>
                     </Card>
 
                     <Card>

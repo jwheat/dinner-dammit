@@ -7,6 +7,8 @@ use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\MealPlanController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PlannerController;
+use App\Http\Controllers\PlanningSettingsController;
 use App\Http\Controllers\StarterMenuController;
 use App\Http\Middleware\EnsureHouseholdMember;
 use Illuminate\Support\Facades\Route;
@@ -56,9 +58,17 @@ Route::middleware('auth')->group(function () {
         Route::patch('/calendar/plans/{mealPlan}/status', [MealPlanController::class, 'status'])->name('calendar.status');
         Route::delete('/calendar/plans/{mealPlan}', [MealPlanController::class, 'destroy'])->name('calendar.destroy');
 
+        Route::post('/planner/preview', [PlannerController::class, 'preview'])->name('planner.preview');
+        Route::post('/planner/commit', [PlannerController::class, 'commit'])->name('planner.commit');
+
         Route::post('/history/have-it-again', [HistoryController::class, 'haveItAgain'])->name('history.have-it-again');
 
         Route::get('/kitchen', [KitchenController::class, 'show'])->name('kitchen');
+
+        Route::patch('/kitchen/planning', [PlanningSettingsController::class, 'updatePreferences'])
+            ->name('kitchen.planning.update');
+        Route::patch('/kitchen/planning/exclusions', [PlanningSettingsController::class, 'updateExclusions'])
+            ->name('kitchen.planning.exclusions.update');
 
         Route::patch('/households/{household}', [HouseholdController::class, 'update'])
             ->name('households.update');

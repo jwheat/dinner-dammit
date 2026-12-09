@@ -352,7 +352,7 @@ class MealPlanService
     /**
      * @param  array<int, array<string, mixed>>  $dishes
      */
-    private function syncDishes(MealPlan $plan, array $dishes): void
+    public function syncDishes(MealPlan $plan, array $dishes): void
     {
         $plan->items()->delete();
 

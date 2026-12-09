@@ -31,6 +31,19 @@ class HouseholdService
                 'meal_type' => MealType::Dinner->value,
             ]);
 
+            DB::table('household_preferences')->insert([
+                'household_id' => $household->getKey(),
+                'default_duration' => 7,
+                'repeat_days' => 14,
+                'prefer_quick_weekdays' => true,
+                'prefer_variety' => true,
+                'prefer_favorites' => true,
+                'include_leftovers' => false,
+                'version' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             return $household;
         });
     }

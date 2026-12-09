@@ -14,6 +14,7 @@ use App\Models\MealPlanItem;
 use App\Models\MenuItem;
 use App\Models\Tag;
 use App\Services\MealPlanService;
+use App\Services\PlanningSettingsService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,9 +26,10 @@ class MealPlanController extends Controller
 {
     public function __construct(private readonly MealPlanService $plans) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, PlanningSettingsService $settings): Response
     {
         $household = $this->household($request);
+        $preference = $settings->preferences($household);
 
         $start = (string) $request->query('start', now()->toDateString());
         $days = min(max((int) $request->query('days', 7), 1), 30);
@@ -85,6 +87,19 @@ class MealPlanController extends Controller
             'enabledMealTypes' => $household->enabledMealTypeValues(),
             'calendarDays' => $calendarDays,
             'menuItems' => $this->menuItemOptions($household),
+            'planning' => [
+                'default_duration' => $preference->default_duration,
+                'repeat_days' => $preference->repeat_days,
+                'prefer_quick_weekdays' => $preference->prefer_quick_weekdays,
+                'prefer_variety' => $preference->prefer_variety,
+                'prefer_favorites' => $preference->prefer_favorites,
+                'include_leftovers' => $preference->include_leftovers,
+                'excluded_count' => count($settings->excludedMenuItemIds($household)),
+            ],
+            'planningOptions' => [
+                'durations' => PlanningSettingsService::durationOptions(),
+                'repeatWindows' => PlanningSettingsService::repeatWindowOptions(),
+            ],
         ]);
     }
 
@@ -104,7 +119,7 @@ class MealPlanController extends Controller
             $household,
             $request->user(),
             $request->validated(),
-            $this->normalizeDishes($request->validated('dishes')),
+            $this->normalizeDishes((array) $request->validated('dishes')),
         );
 
         return back()->with('success', 'Dinner, scheduled.');

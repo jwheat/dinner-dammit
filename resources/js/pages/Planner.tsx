@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { usePage, router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Sparkles } from 'lucide-react';
 import { AppLayout } from '@/layouts/AppLayout';
 import { PageHeader } from '@/components/PageHeader';
+import { PreviewPanel } from '@/components/planner/PreviewPanel';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Field, Select, Textarea, TextInput } from '@/components/ui/Field';
+import { Checkbox, Field, Select, Textarea, TextInput } from '@/components/ui/Field';
+import { postJson } from '@/lib/http';
 import { mealTypeLabel } from '@/lib/menu';
 import { formatDay, shiftDays } from '@/lib/dates';
 import type {
@@ -17,6 +19,7 @@ import type {
     MealPlanStatusValue,
     MealPlanSummary,
     Option,
+    PlannerPreview,
     PlannerProps,
     SharedProps,
 } from '@/types';
@@ -52,13 +55,11 @@ function DayCard({
     onMarkEaten,
     onSkip,
     onCancel,
-    onHaveItAgain,
 }: {
     day: CalendarDay;
     onMarkEaten: (plan: MealPlanSummary) => void;
     onSkip: (plan: MealPlanSummary) => void;
     onCancel: (plan: MealPlanSummary) => void;
-    onHaveItAgain: (plan: MealPlanSummary) => void;
 }) {
     return (
         <Card>
@@ -83,7 +84,6 @@ function DayCard({
                                 onMarkEaten={onMarkEaten}
                                 onSkip={onSkip}
                                 onCancel={onCancel}
-                                onHaveItAgain={onHaveItAgain}
                             />
                         ))}
                     </div>
@@ -98,13 +98,11 @@ function MealPlanCard({
     onMarkEaten,
     onSkip,
     onCancel,
-    onHaveItAgain,
 }: {
     plan: MealPlanSummary;
     onMarkEaten: (plan: MealPlanSummary) => void;
     onSkip: (plan: MealPlanSummary) => void;
     onCancel: (plan: MealPlanSummary) => void;
-    onHaveItAgain: (plan: MealPlanSummary) => void;
 }) {
     const dishes = plan.dishes.map((dish) => dish.name).join(', ');
 
@@ -113,9 +111,12 @@ function MealPlanCard({
             <div className="flex flex-wrap items-center gap-1.5">
                 <Badge tone={statusTones[plan.status]}>{statusCopy[plan.status]}</Badge>
                 <Badge tone="neutral">{kindCopy[plan.kind]}</Badge>
+                {plan.is_locked ? <Badge tone="sage">Locked</Badge> : null}
             </div>
 
-            <p className="mt-2 text-sm font-medium text-ink">{dishes}</p>
+            <p className="mt-2 text-sm font-medium text-ink">
+                {dishes === '' ? 'No dishes. Just a decision.' : dishes}
+            </p>
 
             {plan.notes ? (
                 <p className="mt-1 text-xs leading-relaxed text-muted">
@@ -142,14 +143,6 @@ function MealPlanCard({
                     </Button>
                 </div>
             ) : null}
-
-            {plan.status === 'eaten' ? (
-                <div className="mt-3">
-                    <Button size="sm" variant="secondary" onClick={() => onHaveItAgain(plan)}>
-                        Have it again
-                    </Button>
-                </div>
-            ) : null}
         </div>
     );
 }
@@ -161,6 +154,8 @@ export default function Planner({
     enabledMealTypes,
     calendarDays,
     menuItems,
+    planning,
+    planningOptions,
 }: PlannerProps) {
     const { errors } = usePage<SharedProps>().props;
 
@@ -175,10 +170,34 @@ export default function Planner({
         Record<number, boolean>
     >({});
 
+    const [generatorOpen, setGeneratorOpen] = useState(false);
+    const [genStart, setGenStart] = useState(start);
+    const [genDuration, setGenDuration] = useState<number>(
+        planning.default_duration,
+    );
+    const [genMealType, setGenMealType] = useState<string>(
+        enabledMealTypes[0] ?? 'dinner',
+    );
+    const [genRepeatDays, setGenRepeatDays] = useState<number>(
+        planning.repeat_days,
+    );
+    const [genQuick, setGenQuick] = useState(planning.prefer_quick_weekdays);
+    const [genVariety, setGenVariety] = useState(planning.prefer_variety);
+    const [genFavorites, setGenFavorites] = useState(planning.prefer_favorites);
+    const [genLeftovers, setGenLeftovers] = useState(planning.include_leftovers);
+    const [genReplace, setGenReplace] = useState(false);
+
+    const [preview, setPreview] = useState<PlannerPreview | null>(null);
+    const [locked, setLocked] = useState<Record<string, boolean>>({});
+    const [generating, setGenerating] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [generatorError, setGeneratorError] = useState<string | null>(null);
+
     const firstDate = calendarDays[0]?.date ?? start;
     const lastDate = calendarDays[calendarDays.length - 1]?.date ?? start;
     const selectedDishCount = Object.values(selectedDishes).filter(Boolean)
         .length;
+    const canSchedule = addKind === 'home' ? selectedDishCount > 0 : true;
 
     function navigateWeek(delta: number) {
         router.get('/planner', {
@@ -224,19 +243,6 @@ export default function Planner({
         });
     }
 
-    function haveItAgain(plan: MealPlanSummary) {
-        router.post(
-            '/history/have-it-again',
-            {
-                source_meal_plan_id: plan.id,
-                meal_date: shiftDays(plan.meal_date, 7),
-                meal_type: plan.meal_type,
-                replace: false,
-            },
-            { preserveScroll: true },
-        );
-    }
-
     function submitAdd(event: FormEvent) {
         event.preventDefault();
 
@@ -249,7 +255,7 @@ export default function Planner({
                 description: item.description,
             }));
 
-        if (dishes.length === 0) {
+        if (addKind === 'home' && dishes.length === 0) {
             return;
         }
 
@@ -274,6 +280,146 @@ export default function Planner({
         );
     }
 
+    /**
+     * Pins are the preview entries the client wants kept. Locked entries
+     * survive a full regeneration; a reroll pins everything except the day
+     * being replaced.
+     */
+    async function requestPreview(
+        pins: Array<{ meal_date: string; menu_item_id: number }>,
+        overrides: Partial<{
+            repeat_days: number;
+            replace_unlocked: boolean;
+        }> = {},
+    ) {
+        setGenerating(true);
+        setGeneratorError(null);
+
+        try {
+            const result = await postJson<PlannerPreview>('/planner/preview', {
+                start_date: genStart,
+                days: genDuration,
+                meal_type: genMealType,
+                repeat_days: overrides.repeat_days ?? genRepeatDays,
+                prefer_quick_weekdays: genQuick,
+                prefer_variety: genVariety,
+                prefer_favorites: genFavorites,
+                include_leftovers: genLeftovers,
+                replace_unlocked: overrides.replace_unlocked ?? genReplace,
+                seed: Date.now() % 2147483647,
+                pinned: pins,
+            });
+
+            setPreview(result);
+
+            // Keep a lock only while the entry it protected still exists.
+            const nextLocked: Record<string, boolean> = {};
+
+            for (const entry of result.entries) {
+                if (locked[entry.meal_date] && entry.menu_item_id !== null) {
+                    nextLocked[entry.meal_date] = true;
+                }
+            }
+
+            setLocked(nextLocked);
+        } catch (error) {
+            setGeneratorError(
+                error instanceof Error
+                    ? error.message
+                    : 'That did not work. Try again.',
+            );
+        } finally {
+            setGenerating(false);
+        }
+    }
+
+    function pinList(entries: PlannerPreview['entries']) {
+        return entries
+            .filter((entry) => entry.menu_item_id !== null)
+            .map((entry) => ({
+                meal_date: entry.meal_date,
+                menu_item_id: entry.menu_item_id as number,
+            }));
+    }
+
+    function generate() {
+        const pins = preview
+            ? pinList(preview.entries.filter((entry) => locked[entry.meal_date]))
+            : [];
+
+        void requestPreview(pins);
+    }
+
+    function reroll(mealDate: string) {
+        if (!preview || locked[mealDate]) {
+            return;
+        }
+
+        const pins = pinList(
+            preview.entries.filter((entry) => entry.meal_date !== mealDate),
+        );
+
+        void requestPreview(pins);
+    }
+
+    function relaxRepeatWindow() {
+        if (!preview) {
+            return;
+        }
+
+        setGenRepeatDays(preview.relaxation?.repeat_days ?? 0);
+        void requestPreview([], { repeat_days: preview.relaxation?.repeat_days ?? 0 });
+    }
+
+    function toggleLock(mealDate: string) {
+        setLocked((current) => ({
+            ...current,
+            [mealDate]: !current[mealDate],
+        }));
+    }
+
+    function commitPreview() {
+        if (!preview) {
+            return;
+        }
+
+        setSaving(true);
+
+        router.post(
+            '/planner/commit',
+            {
+                start_date: preview.start_date,
+                days: preview.days,
+                meal_type: preview.meal_type,
+                repeat_days: preview.repeat_days,
+                entries: preview.entries.map((entry) => ({
+                    meal_date: entry.meal_date,
+                    meal_type: entry.meal_type,
+                    kind: entry.kind,
+                    menu_item_id: entry.menu_item_id,
+                    replaces_meal_plan_id: entry.replaces_meal_plan_id,
+                    replaces_version: entry.replaces_version,
+                })),
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    setPreview(null);
+                    setLocked({});
+                    setGeneratorOpen(false);
+                },
+                onFinish: () => setSaving(false),
+            },
+        );
+    }
+
+    function discardPreview() {
+        setPreview(null);
+        setLocked({});
+        setGeneratorError(null);
+    }
+
     return (
         <AppLayout title="Planner">
             <PageHeader
@@ -281,10 +427,23 @@ export default function Planner({
                 title="Planner"
                 description="Map out the week, or at least the next argument."
                 actions={
-                    <Button size="sm" onClick={() => setAddOpen(true)}>
-                        <Plus aria-hidden="true" className="size-4" />
-                        Plan a meal
-                    </Button>
+                    <>
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => {
+                                setGeneratorOpen(true);
+                                setGeneratorError(null);
+                            }}
+                        >
+                            <Sparkles aria-hidden="true" className="size-4" />
+                            Figure it out for me
+                        </Button>
+                        <Button size="sm" onClick={() => setAddOpen(true)}>
+                            <Plus aria-hidden="true" className="size-4" />
+                            Plan a meal
+                        </Button>
+                    </>
                 }
             />
 
@@ -306,6 +465,173 @@ export default function Planner({
                 <Alert tone="error" title="Slot taken" className="mt-5">
                     <p>{errors.meal_plan}</p>
                 </Alert>
+            ) : null}
+
+            {errors.planner ? (
+                <Alert tone="error" title="Calendar moved" className="mt-5">
+                    <p>{errors.planner}</p>
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        className="mt-2"
+                        onClick={() => router.reload()}
+                    >
+                        Reload
+                    </Button>
+                </Alert>
+            ) : null}
+
+            {generatorOpen ? (
+                <Card className="mt-5">
+                    <h2 className="text-lg text-ink">Figure it out for me</h2>
+                    <p className="mt-1 text-sm text-muted">
+                        A suggestion, not a commitment. Nothing is saved until
+                        you confirm it.
+                    </p>
+
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                        <Field id="generate-start" label="Start date" required>
+                            <TextInput
+                                id="generate-start"
+                                type="date"
+                                value={genStart}
+                                onChange={(event) => setGenStart(event.target.value)}
+                            />
+                        </Field>
+
+                        <Field id="generate-duration" label="Duration" required>
+                            <Select
+                                id="generate-duration"
+                                value={String(genDuration)}
+                                onChange={(event) =>
+                                    setGenDuration(Number(event.target.value))
+                                }
+                            >
+                                {planningOptions.durations.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+
+                        <Field id="generate-meal-type" label="Meal type" required>
+                            <Select
+                                id="generate-meal-type"
+                                value={genMealType}
+                                onChange={(event) => setGenMealType(event.target.value)}
+                            >
+                                {enabledMealTypes.map((mealType) => (
+                                    <option key={mealType} value={mealType}>
+                                        {mealTypeLabel(mealTypeOptions, mealType)}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+
+                        <Field
+                            id="generate-repeat"
+                            label="Repeat window"
+                            hint="The minimum gap between the same main course."
+                        >
+                            <Select
+                                id="generate-repeat"
+                                value={String(genRepeatDays)}
+                                onChange={(event) =>
+                                    setGenRepeatDays(Number(event.target.value))
+                                }
+                            >
+                                {planningOptions.repeatWindows.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+
+                        <div className="grid gap-2 sm:col-span-2 sm:grid-cols-2">
+                            <Checkbox
+                                id="generate-quick"
+                                label="Prefer quick meals on weekdays"
+                                checked={genQuick}
+                                onChange={() => setGenQuick((value) => !value)}
+                            />
+                            <Checkbox
+                                id="generate-variety"
+                                label="Prefer variety"
+                                checked={genVariety}
+                                onChange={() => setGenVariety((value) => !value)}
+                            />
+                            <Checkbox
+                                id="generate-favorites"
+                                label="Lean on favorites"
+                                checked={genFavorites}
+                                onChange={() => setGenFavorites((value) => !value)}
+                            />
+                            <Checkbox
+                                id="generate-leftovers"
+                                label="Give me a leftover night"
+                                checked={genLeftovers}
+                                onChange={() => setGenLeftovers((value) => !value)}
+                            />
+                            <Checkbox
+                                id="generate-replace"
+                                label="Replace unlocked planned meals"
+                                checked={genReplace}
+                                onChange={() => setGenReplace((value) => !value)}
+                            />
+                        </div>
+                    </div>
+
+                    {planning.excluded_count > 0 ? (
+                        <p className="mt-3 text-sm text-muted">
+                            {planning.excluded_count}{' '}
+                            {planning.excluded_count === 1 ? 'idea is' : 'ideas are'}{' '}
+                            excluded in your planning settings. Exclusions are
+                            never relaxed.
+                        </p>
+                    ) : null}
+
+                    {generatorError ? (
+                        <Alert tone="error" className="mt-4" live>
+                            {generatorError}
+                        </Alert>
+                    ) : null}
+
+                    <div className="mt-5 flex flex-wrap items-center gap-2">
+                        <Button onClick={generate} disabled={generating}>
+                            <Sparkles aria-hidden="true" className="size-4" />
+                            {generating
+                                ? 'Thinking…'
+                                : preview
+                                  ? 'Generate again'
+                                  : 'Figure it out'}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => {
+                                setGeneratorOpen(false);
+                                discardPreview();
+                            }}
+                        >
+                            Close
+                        </Button>
+                    </div>
+                </Card>
+            ) : null}
+
+            {preview ? (
+                <PreviewPanel
+                    preview={preview}
+                    locked={locked}
+                    busy={generating || saving}
+                    onToggleLock={toggleLock}
+                    onReroll={reroll}
+                    onCommit={commitPreview}
+                    onCancel={discardPreview}
+                    onRelax={relaxRepeatWindow}
+                />
             ) : null}
 
             {addOpen ? (
@@ -386,49 +712,52 @@ export default function Planner({
                             />
                         </Field>
 
-                        <div className="sm:col-span-2">
-                            <p className="text-sm font-medium text-ink">Dishes</p>
-                            <p className="mt-1 text-sm text-muted">
-                                Pick from the Menu, or bring a whole new idea.
-                            </p>
-                            {errors.dishes ? (
-                                <p
-                                    role="alert"
-                                    className="mt-1 text-sm font-medium text-danger"
-                                >
-                                    {errors.dishes}
+                        {addKind === 'no_meal' ? null : (
+                            <div className="sm:col-span-2">
+                                <p className="text-sm font-medium text-ink">
+                                    Dishes
                                 </p>
-                            ) : null}
-                            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                                {menuItems.length === 0 ? (
-                                    <p className="text-sm text-muted">
-                                        No ideas on the Menu yet. Add some in the
-                                        Menu first.
+                                <p className="mt-1 text-sm text-muted">
+                                    {addKind === 'home'
+                                        ? 'Pick from the Menu, or bring a whole new idea.'
+                                        : 'Optional. Add dishes if you know what they are.'}
+                                </p>
+                                {errors.dishes ? (
+                                    <p
+                                        role="alert"
+                                        className="mt-1 text-sm font-medium text-danger"
+                                    >
+                                        {errors.dishes}
                                     </p>
-                                ) : (
-                                    menuItems.map((item) => (
-                                        <label
-                                            key={item.id}
-                                            className="flex items-center gap-2 rounded-xl border border-linen bg-background px-3 py-2 text-sm"
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                className="size-4 accent-primary"
-                                                checked={Boolean(selectedDishes[item.id])}
-                                                onChange={() => toggleDish(item.id)}
-                                            />
-                                            <span className="text-ink">{item.name}</span>
-                                        </label>
-                                    ))
-                                )}
+                                ) : null}
+                                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                                    {menuItems.length === 0 ? (
+                                        <p className="text-sm text-muted">
+                                            No ideas on the Menu yet. Add some in the
+                                            Menu first.
+                                        </p>
+                                    ) : (
+                                        menuItems.map((item) => (
+                                            <label
+                                                key={item.id}
+                                                className="flex items-center gap-2 rounded-xl border border-linen bg-background px-3 py-2 text-sm"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    className="size-4 accent-primary"
+                                                    checked={Boolean(selectedDishes[item.id])}
+                                                    onChange={() => toggleDish(item.id)}
+                                                />
+                                                <span className="text-ink">{item.name}</span>
+                                            </label>
+                                        ))
+                                    )}
+                                </div>
                             </div>
-                        </div>
+                        )}
 
                         <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-                            <Button
-                                type="submit"
-                                disabled={selectedDishCount === 0}
-                            >
+                            <Button type="submit" disabled={!canSchedule}>
                                 <Plus aria-hidden="true" className="size-4" />
                                 Schedule
                             </Button>
@@ -480,7 +809,6 @@ export default function Planner({
                             onMarkEaten={markEaten}
                             onSkip={skipPlan}
                             onCancel={cancelPlan}
-                            onHaveItAgain={haveItAgain}
                         />
                     ))}
                 </div>

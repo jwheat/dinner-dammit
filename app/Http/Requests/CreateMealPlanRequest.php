@@ -19,12 +19,23 @@ class CreateMealPlanRequest extends FormRequest
      */
     public function rules(): array
     {
+        $kind = (string) $this->input('kind');
+        $isHome = $kind === MealPlanKind::Home->value;
+        $isNoMeal = $kind === MealPlanKind::NoMeal->value;
+
+        // MVP §3: a home meal needs dishes; leftovers and eating out may carry
+        // optional dishes; a no-meal slot carries none.
         return [
             'meal_date' => ['required', 'date'],
             'meal_type' => ['required', Rule::enum(MealType::class)],
             'kind' => ['required', Rule::enum(MealPlanKind::class)],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'dishes' => ['required', 'array', 'min:1'],
+            'dishes' => array_values(array_filter([
+                'array',
+                Rule::requiredIf($isHome),
+                Rule::prohibitedIf($isNoMeal),
+                $isHome ? 'min:1' : null,
+            ])),
             'dishes.*' => [
                 'required',
                 'array',

@@ -120,6 +120,91 @@ export interface PlannerProps {
     enabledMealTypes: MealTypeValue[];
     calendarDays: CalendarDay[];
     menuItems: MenuItemSummary[];
+    planning: PlannerPreferences;
+    planningOptions: PlanningOptions;
+}
+
+export interface NumberOption {
+    value: number;
+    label: string;
+}
+
+export interface PlanningOptions {
+    durations: NumberOption[];
+    repeatWindows: NumberOption[];
+}
+
+export interface PlannerPreferences {
+    default_duration: number;
+    repeat_days: number;
+    prefer_quick_weekdays: boolean;
+    prefer_variety: boolean;
+    prefer_favorites: boolean;
+    include_leftovers: boolean;
+    excluded_count: number;
+}
+
+export type PlannerEntrySource = 'generated' | 'pinned' | 'leftovers';
+
+export interface PlannerEntry {
+    meal_date: string;
+    meal_type: MealTypeValue;
+    kind: 'home' | 'leftovers';
+    menu_item_id: number | null;
+    name: string | null;
+    category: MenuCategoryValue | null;
+    category_label: string | null;
+    estimated_minutes: number | null;
+    is_favorite: boolean;
+    source: PlannerEntrySource;
+    replaces_meal_plan_id: number | null;
+    replaces_version: number | null;
+}
+
+export type PlannerGapReason =
+    | 'no_candidates'
+    | 'all_excluded'
+    | 'repeat_window';
+
+export interface PlannerGap {
+    meal_date: string;
+    reason: PlannerGapReason;
+    message: string;
+}
+
+export type PlannerPreservedReason =
+    | 'completed'
+    | 'skipped'
+    | 'locked'
+    | 'not_at_home'
+    | 'already_planned';
+
+export interface PlannerPreserved {
+    meal_date: string;
+    status: MealPlanStatusValue;
+    kind: MealPlanKindValue;
+    reason: PlannerPreservedReason;
+}
+
+export interface PlannerPreview {
+    seed: number;
+    start_date: string;
+    end_date: string;
+    days: number;
+    meal_type: MealTypeValue;
+    repeat_days: number;
+    entries: PlannerEntry[];
+    gaps: PlannerGap[];
+    preserved: PlannerPreserved[];
+    relaxation: { repeat_days: number; label: string } | null;
+    summary: {
+        slots: number;
+        filled: number;
+        gaps: number;
+        replaced: number;
+        preserved: number;
+        leftovers: number;
+    };
 }
 
 export interface HistoryFilters {
