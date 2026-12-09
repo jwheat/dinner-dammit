@@ -62,14 +62,15 @@ Status: resolved during planning review. These decisions consolidate the product
 
 ## 10. Operational decisions
 
-- Email: Laravel Mail with environment-based transport configuration; local testing via Mailpit or log mailer; production email provider selection deferred; no coupling of application logic to a specific provider.
+- Email: Laravel Mail with environment-based transport configuration; local testing via Mailpit or log mailer; no coupling of application logic to a specific provider. See §17 for the transport approach and the provider recommendation.
+- Deployment: Laravel Forge, auto-deploying every push to `main`. See §17.
 - Starter menu: optional curated collection of approximately 40–60 common meal ideas during onboarding; stored in maintainable static JSON; users select individual items or groups to copy into their household Menu; imported items become ordinary household-owned menu items; respect known household dietary exclusions when suggesting starters; do not claim names/tags alone guarantee allergen safety; users may skip onboarding entirely; no public sharing, community or recipe management support.
 - Dark mode: light mode is the only required MVP appearance; centralized design tokens retained for future support; no dark mode toggle during MVP.
 - Meal types: all four (breakfast, brunch, lunch, dinner) supported during MVP; dinner enabled by default; others opt-in through Kitchen settings; only enabled types appear in ordinary planning; disabling a type does not delete existing records; generation operates on enabled and explicitly selected types.
 
 ## 11. Open items
 
-- None genuine; see the complete phased implementation plan below for remaining approval-gated items.
+- Transactional email provider not yet connected (see §17). Everything else has been approved; see the phased implementation plan for completed phases.
 
 ## 12. Phase 1 implementation decisions
 
@@ -143,3 +144,19 @@ These are implementation-level decisions made while building Phase 4 within the 
 - **Conflict handling:** commit raises `PlannerConflictException` for every drift condition (disabled meal type, range/meal-type mismatch, duplicate slot, idea archived/removed, category change, new exclusion, stale replacement version, protected entry, repeat-window violation) and the controller flashes a friendly message with a reload path. A simultaneous double commit is caught by the unique `(household_id, meal_date, meal_type)` constraint and translated into the same conflict rather than a 500.
 - **Operational note:** `php artisan serve` does not forward exported shell environment variables to its PHP child process on this machine — it passes only keys present in `$_ENV`, which is empty here. Local servers pointed at a different database therefore need `APP_ENV=<name>` plus a `.env.<name>` file, or a directly launched `php -S`. Recorded so the next session does not repeat the detour.
 
+## 17. Deployment and email
+
+### Deployment
+
+- **Laravel Forge, auto-deploying every push to `main`.** There is no staging environment and no manual release step. This is an accepted risk for a small MVP: the trade for a simple pipeline is that an untested push reaches production immediately, so `php artisan test`, `npm run typecheck`, `npm run build` and `./vendor/bin/pint --test` must be run before pushing to `main`.
+- **The deploy script runs `php artisan migrate --force`.** Migrations ship with the code, so the deploy both delivers and depends on them. Because the test suite builds its own SQLite schema, a missing `migrate --force` would fail in production while every test still passed — the deploy script is therefore load-bearing configuration, not a convenience.
+- **Configuration is cached in production.** Changing an environment variable in Forge requires `php artisan optimize` (or a redeploy) before it takes effect. This is the most common "I changed `.env` and nothing happened" trap.
+- **No queue worker is required.** `QUEUE_CONNECTION=database` is configured, but nothing dispatches a job and `HouseholdInvitationMail` does not implement `ShouldQueue`. If queued mail is adopted later, a Forge queue worker becomes a hard requirement, since nothing else would drain the `jobs` table.
+- **Environment values are never committed or documented.** `.env` exists only on the server; the repository and all documentation record variable *names* only.
+
+### Email
+
+- **Transport: plain SMTP.** `config/mail.php` supports `smtp`, `resend`, `postmark`, `ses`, `mailgun` and others, but every vendor-specific transport needs that vendor's SDK installed via Composer. SMTP requires nothing beyond the framework, keeps the dependency list clean, and lets the provider be swapped by editing environment variables alone. Given that the application sends one class of email at very low volume, a vendor SDK would be an unnecessary dependency.
+- **Recommended provider: Resend.** Free tier is 3,000 emails/month and 100/day with an SMTP relay included, roughly two orders of magnitude above this application's needs (invitations only). The paid tier is $20/month if volume ever changes. **Brevo** is the accepted alternative: free tier 300/day with SMTP, better suited if marketing or bulk email is ever added. Both were chosen for having a genuinely free tier rather than a time-limited trial, since a meal planner's invitation volume should never generate a bill.
+- **A verified domain is required.** `MAIL_FROM_ADDRESS` must be a real address on a domain with the provider's SPF and DKIM records configured — normally on a subdomain such as `mail.` or `notifications.` so existing mail records are undisturbed. The `.test` default is a placeholder and will not deliver. This is a prerequisite for the provider choice to matter at all.
+- **Only one mailable exists.** `HouseholdInvitationMail` is sent synchronously from `InvitationController`. Invitation delivery is therefore the entire scope of the email decision, and it is also the reason the "email verification" flow is limited to invitation acceptance.

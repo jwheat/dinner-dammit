@@ -61,6 +61,58 @@ npm run dev
 Household timezones are detected in the browser, validated server-side against
 IANA identifiers, and stored per household. Timestamps remain UTC.
 
+### Mail
+
+Local development uses the `log` mailer, so invitation emails are written to
+`storage/logs/laravel.log` and never leave the machine. Production requires a
+real transport.
+
+| Variable | Local default | Purpose |
+|---|---|---|
+| `MAIL_MAILER` | `log` | Transport (`smtp`, `resend`, `postmark`, `ses`, `mailgun`, `log`) |
+| `MAIL_HOST` / `MAIL_PORT` | `127.0.0.1` / `2525` | SMTP endpoint when `MAIL_MAILER=smtp` |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | `null` | SMTP credentials (the API key for most providers) |
+| `MAIL_SCHEME` | `null` | `smtp` or `smtps`; `null` lets the port decide |
+| `MAIL_FROM_ADDRESS` | `hello@dinnerdammit.test` | Envelope sender; **must be a verified domain in production** |
+| `MAIL_FROM_NAME` | `${APP_NAME}` | Display name on outgoing mail |
+
+The only outgoing mail in the MVP is the household invitation
+(`app/Mail/HouseholdInvitationMail.php`), which is sent synchronously — it does
+not implement `ShouldQueue`, so no queue worker is required for mail. The
+remaining `queued`/`failed_jobs` tables are unused but harmless.
+
+Credentials belong in the environment only. Never commit them, and never write
+them into documentation.
+
+## Deployment
+
+Production runs on **Laravel Forge**, and **every push to `main` deploys** —
+there is no staging environment and no approval gate. A commit merged to `main`
+is live moments later, so anything pushed must already be tested locally.
+
+The deployment pipeline lives in the Forge dashboard, not in this repository, so
+confirm its steps there. A deploy for this application must perform, in order:
+
+1. `git pull` of the pushed commit
+2. `composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader`
+3. `php artisan migrate --force`
+4. `npm ci && npm run build`
+5. `php artisan optimize` (config, route and view caches)
+
+Two consequences worth remembering:
+
+- **Migrations ship with the code.** A new migration is applied by the deploy,
+  so a push that adds a table is also a push that depends on it existing. If the
+  deploy script ever stops running `migrate --force`, the app will fail at
+  runtime while the tests (which build their own SQLite schema) still pass.
+- **Configuration is cached.** After changing an environment variable in the
+  Forge panel, the cache must be rebuilt — trigger a deploy or run
+  `php artisan optimize` in Forge's command runner — otherwise the old value
+  keeps being used.
+
+Environment variables are set in the Forge site's Environment panel. `.env` is
+never committed and does not exist in the repository.
+
 ## Tests and checks
 
 ```bash
@@ -71,10 +123,19 @@ npm run build          # Production asset build
 
 ## Current status
 
-Phase 1 (foundation, authentication, households, invitations, design system)
-and Phase 2 (the Menu: quick add, editing, filters, favorites, archiving,
-starter library, household meal-type settings) are complete. Phase 3 (Calendar
-and History) is complete (backend + Planner + History screens shipped).
+All four MVP phases are implemented and deployed:
+
+- **Phase 1** — foundation, authentication (Fortify), households, invitations,
+  design system.
+- **Phase 2** — the Menu: quick add, editing, filters, favorites, archiving,
+  starter library, household meal-type settings.
+- **Phase 3** — the Calendar and the History.
+- **Phase 4** — the Planner: deterministic generation, read-only preview,
+  transactional commit, locks and reroll, planning preferences and exclusions.
+
+Remaining work is MVP hardening — a deployability review and a manual
+responsive/accessibility pass — plus the outstanding operational items recorded
+in `PROGRESS.md`.
 
 ### Development accounts
 
