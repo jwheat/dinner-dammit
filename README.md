@@ -145,6 +145,14 @@ Remaining work is MVP hardening — a deployability review and a manual
 responsive/accessibility pass — plus the outstanding operational items recorded
 in `PROGRESS.md`.
 
+### Error pages
+
+`403`, `404`, `419`, `429`, `500` and `503` render branded pages with hand-drawn
+line illustrations. They are self-contained Blade views with inline CSS and
+inline SVG, so they still render when the asset build, the session store or the
+database is unavailable — which is the only situation in which a 500 page
+matters. The 404 additionally renders through Inertia for in-app navigation.
+
 ### Development accounts
 
 The seed data creates the following default users:
