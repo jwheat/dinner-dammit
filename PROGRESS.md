@@ -8,7 +8,8 @@
 - **Next milestone:** MVP hardening — deployability review and a manual responsive/accessibility pass. All operational items are now closed: deployment (Forge) and transactional email (Resend) are both configured and verified in production.
 - **Planner Schedule button:** Fixed (see "Defect fixes" below). The previous entry claiming a `useForm()` rewrite had fixed this was incorrect — that change made the form unreachable. The reroll ("Nah, something else") defect is also fixed.
 - **Stack:** Laravel 13.46 / PHP 8.4, Inertia.js 3 + React 19 + TypeScript, Tailwind CSS 4, MySQL 8.4, Laravel Fortify.
-- **Git state:** Everything through Phase 4, both Planner defect fixes, the deployment/email documentation and the branded error pages is committed; the working tree is clean.
+- **Git state:** Everything through Phase 4, both Planner defect fixes, the deployment/email documentation and the branded error pages is committed **and deployed** to production via Forge; the working tree is clean.
+- **Production configuration:** `APP_DEBUG=false` confirmed on Forge, so production errors render the branded pages rather than a stack trace. Email runs on Resend via the native transport; the sending domain is verified (proved by a delivered password reset).
 - **Database:** Local MySQL database `dinner_dammit`; tests run on SQLite `:memory:` via `phpunit.xml`. The Phase 4 migrations have been run locally and the existing Kitchens backfilled (see "Phase 4 — completed").
 
 ## Phase 4 — completed ("Dinner. Figured out.")
@@ -238,7 +239,7 @@
 - **Illustrations:** line art matching the provisional utensil wordmark and the lucide icon set. Empty fridge (404), padlocked fridge (403), cold tea and a clock (419), a stack of plates (429), a pot boiled over (500), a plated cloche (503). All decorative (`aria-hidden`), no photography, no external image files.
 - **404 stays an Inertia page.** `bootstrap/app.php` maps `NotFoundHttpException` to `Errors/NotFound`, so an unknown URL behaves like a normal in-app page for a signed-in user. The Blade 404 is the fallback for when Inertia or the asset build is unavailable. The fridge illustration is duplicated between the two files on purpose; keep them in step.
 - **Copy:** the approved 404 line from `DESIGN.md` is reproduced verbatim. 419/429/500/503 state the cause and the next action plainly first and let the imagery carry the personality. Nothing blames the user or jokes about the error itself.
-- **Production requirement:** `APP_DEBUG` must be `false`. With debug on, Laravel renders its own trace page instead of `errors/500` and can disclose configuration and stack traces, so the branded page would never appear. See `DECISIONS.md` §18.
+- **Production requirement:** `APP_DEBUG` must be `false`. With debug on, Laravel renders its own trace page instead of `errors/500` and can disclose configuration and stack traces, so the branded page would never appear. This has been confirmed `false` on Forge, so production 500s now render the branded page. See `DECISIONS.md` §18.
 - **Known gap:** an Inertia XHR request that fails with a 4xx/5xx still shows Inertia's own error modal, not these pages. Only full page loads and the mapped 404 use the branded screens.
 - **Preview without breaking anything:** `/dev/errors` renders all six pages side by side, each served at its real status code through `ErrorPreviewController`. The routes are registered only when `app()->isLocal()`, so they do not exist in production, and `tests/Feature/ErrorPageTest.php` asserts they are absent outside `local`. This is design tooling, not application functionality.
 - **Verified:** `tests/Feature/ErrorPageTest.php` renders every view standalone, asserts the 500 view carries its own `<style>` and references no compiled assets, asserts that a genuinely thrown exception renders the page in production mode without leaking its message, pins the `DESIGN.md` 404 copy, and confirms the preview routes are not registered outside `local`. The pages were also inspected visually through `/dev/errors` at mobile and desktop widths.
@@ -329,14 +330,15 @@ Notes for future work:
 ## Outstanding decisions / open items
 
 - **No blocking operational items.** Deployment (Laravel Forge, auto-deploy on push to `main`) and transactional email (Resend, native transport) are both done and verified in production.
-- **Confirm `APP_DEBUG=false` in the Forge environment.** With debug on, a 500 renders Laravel's trace page instead of `errors/500` and can disclose configuration values. This has not been verified from the server.
+- **`APP_DEBUG=false` confirmed on Forge** (owner-verified). With debug on, a 500 renders Laravel's trace page instead of `errors/500` and can disclose configuration values, so this matters beyond aesthetics.
+- The branded error pages are deployed. `21929cd` shipped the local-only preview tooling with them; `/dev/errors` exists locally and is not registered in production by design.
 - Dark mode deferred; light mode is the only required MVP appearance.
 - Final visual branding remains open per MVP.
 
 ## Next actionable task
 
 - **MVP hardening pass:** a deployability review, and a manual responsive and keyboard/accessibility walkthrough of the Planner, Kitchen, Menu and History screens.
-- Confirm `APP_DEBUG=false` on the live site and that the branded error pages appear there (visit a nonsense URL for the 404; the 500 page can only be exercised by triggering an error).
+- Spot-check the live 404 by visiting a nonsense URL. The 500, 419 and 503 pages cannot be reached without a real failure; use `/dev/errors` locally to review those instead.
 - Consider a first-run check that the planning preference row exists for Kitchens created outside `HouseholdService` (`PlanningSettingsService::preferences()` already self-heals by creating defaults).
 - Note that client-side interaction defects cannot be caught by the current suite. The last two Planner bugs both shipped green; the browser automation gap remains open by design.
 
