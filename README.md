@@ -153,6 +153,10 @@ inline SVG, so they still render when the asset build, the session store or the
 database is unavailable — which is the only situation in which a 500 page
 matters. The 404 additionally renders through Inertia for in-app navigation.
 
+To review them without triggering a failure, start the app and open `/dev/errors`:
+each page is rendered side by side at its real status code. Those routes are
+registered only when `APP_ENV=local`, so they do not exist in production.
+
 ### Development accounts
 
 The seed data creates the following default users:

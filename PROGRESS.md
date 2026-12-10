@@ -240,7 +240,8 @@
 - **Copy:** the approved 404 line from `DESIGN.md` is reproduced verbatim. 419/429/500/503 state the cause and the next action plainly first and let the imagery carry the personality. Nothing blames the user or jokes about the error itself.
 - **Production requirement:** `APP_DEBUG` must be `false`. With debug on, Laravel renders its own trace page instead of `errors/500` and can disclose configuration and stack traces, so the branded page would never appear. See `DECISIONS.md` §18.
 - **Known gap:** an Inertia XHR request that fails with a 4xx/5xx still shows Inertia's own error modal, not these pages. Only full page loads and the mapped 404 use the branded screens.
-- **Verified:** `tests/Feature/ErrorPageTest.php` renders every view standalone, asserts the 500 view carries its own `<style>` and references no compiled assets, asserts that a genuinely thrown exception renders the page in production mode without leaking its message, and pins the `DESIGN.md` 404 copy. The pages were also inspected visually at 390px and 1280px.
+- **Preview without breaking anything:** `/dev/errors` renders all six pages side by side, each served at its real status code through `ErrorPreviewController`. The routes are registered only when `app()->isLocal()`, so they do not exist in production, and `tests/Feature/ErrorPageTest.php` asserts they are absent outside `local`. This is design tooling, not application functionality.
+- **Verified:** `tests/Feature/ErrorPageTest.php` renders every view standalone, asserts the 500 view carries its own `<style>` and references no compiled assets, asserts that a genuinely thrown exception renders the page in production mode without leaking its message, pins the `DESIGN.md` 404 copy, and confirms the preview routes are not registered outside `local`. The pages were also inspected visually through `/dev/errors` at mobile and desktop widths.
 
 ## Deployment
 

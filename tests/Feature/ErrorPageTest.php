@@ -72,6 +72,18 @@ class ErrorPageTest extends TestCase
         }
     }
 
+    public function test_the_error_preview_routes_are_not_registered_outside_local(): void
+    {
+        // The preview is a design tool for APP_ENV=local only. The test suite
+        // runs as "testing", which is the closest available proof that the
+        // routes are not exposed in production.
+        $this->assertFalse(Route::has('dev.errors.index'));
+        $this->assertFalse(Route::has('dev.errors.show'));
+
+        $this->get('/dev/errors')->assertNotFound();
+        $this->get('/dev/errors/500')->assertNotFound();
+    }
+
     public function test_the_not_found_page_keeps_its_approved_copy(): void
     {
         $html = view('errors.404')->render();

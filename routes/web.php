@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ErrorPreviewController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
@@ -88,3 +89,24 @@ Route::middleware('auth')->group(function () {
             ->name('invitations.revoke');
     });
 });
+
+/*
+|--------------------------------------------------------------------------
+| Error page preview (local only)
+|--------------------------------------------------------------------------
+|
+| A design tool, not application code: it renders the branded error views at
+| their real status codes so they can be reviewed without breaking anything
+| first. Registered only when APP_ENV=local, so these routes do not exist in
+| production or in the test suite.
+|
+*/
+
+if (app()->isLocal()) {
+    Route::get('/dev/errors', [ErrorPreviewController::class, 'index'])
+        ->name('dev.errors.index');
+
+    Route::get('/dev/errors/{status}', [ErrorPreviewController::class, 'show'])
+        ->whereNumber('status')
+        ->name('dev.errors.show');
+}
